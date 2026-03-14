@@ -1,0 +1,669 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>PUCHAIN OS 2026 - Global Edition</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+   <style>
+        :root {
+            --icq-green: #33cc33; --icq-gray: #d4d0c8;
+            --icq-dark-gray: #808080; --win95-border: 2px solid;
+            --win-blue: #000080;
+        }
+        body { 
+            background: #008080 no-repeat center center fixed; background-size: cover;
+            font-family: 'Tahoma', sans-serif; font-size: 12px; margin: 0; height: 100vh; overflow: hidden;
+        }
+
+        /* Crypto Dashboard */
+        .crypto-dashboard {
+            position: absolute; top: 20px; right: 20px; width: 180px;
+            background: rgba(0, 0, 0, 0.7); border: var(--win95-border) #fff;
+            border-right-color: var(--icq-dark-gray); border-bottom-color: var(--icq-dark-gray);
+            padding: 10px; z-index: 100; color: #00ff00;
+            font-family: 'Courier New', monospace; box-shadow: 4px 4px 10px rgba(0,0,0,0.5);
+        }
+        .crypto-header { font-size: 10px; border-bottom: 1px solid #00ff00; margin-bottom: 8px; padding-bottom: 2px; display: flex; justify-content: space-between; }
+        .coin-row { margin-bottom: 10px; display: flex; flex-direction: column; }
+        .coin-info { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .coin-name { color: #fff; font-weight: bold; }
+        .coin-price { font-weight: bold; transition: all 0.3s; }
+        .price-up { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .price-down { color: #ff3333; text-shadow: 0 0 5px #ff3333; }
+        .mini-graph { width: 100%; height: 25px; margin-top: 3px; border-bottom: 1px solid #444; display: flex; align-items: flex-end; gap: 1px; }
+        .graph-bar { width: 4px; background: #00ff00; opacity: 0.5; }
+
+        /* Desktop Icons */
+        .desktop-icons { 
+            position: absolute; top: 20px; left: 20px; 
+            display: grid; grid-template-columns: repeat(2, 85px); 
+            grid-auto-rows: 95px; gap: 15px; z-index: 5; 
+        }
+
+        /* ==================== WIN95 REAL CLICK EFFECT (เวอร์ชันสมบูรณ์) ==================== */
+        .icon {
+            display: flex; flex-direction: column; align-items: center; color: white; 
+            text-shadow: 1px 1px 2px #000; cursor: pointer; text-align: center;
+            padding: 4px; border: 2px solid transparent; transition: all 0.08s ease;
+        }
+        .icon img { width: 45px; height: 45px; margin-bottom: 5px; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5)); }
+        .icon span { 
+            background: rgba(0,0,0,0.5); padding: 2px 5px; border-radius: 3px; 
+            font-size: 11px; width: 75px; word-wrap: break-word; 
+        }
+        .icon:active {
+            transform: translate(2px, 2px);
+            border-top-color: #808080 !important;
+            border-left-color: #808080 !important;
+            border-right-color: #fff !important;
+            border-bottom-color: #fff !important;
+            background: rgba(0,0,0,0.2);
+        }
+        .icon:active span { background: rgba(0,0,128,0.7); color: white; }
+/* Emoji Picker Popup */
+.emoji-container {
+    position: absolute;
+    bottom: 45px;
+    right: 5px;
+    background: var(--icq-gray);
+    border: var(--win95-border) #fff;
+    border-right-color: var(--icq-dark-gray);
+    border-bottom-color: var(--icq-dark-gray);
+    display: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    padding: 5px;
+    z-index: 3000;
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+}
+.emoji-btn {
+    font-size: 16px;
+    cursor: pointer;
+    text-align: center;
+    padding: 3px;
+    border: 1px solid transparent;
+}
+.emoji-btn:hover {
+    background: var(--win-blue);
+    color: white;
+}
+        /* Window System */
+        .window { 
+            position: absolute; background: var(--icq-gray); 
+            border: var(--win95-border) #fff; border-right-color: var(--icq-dark-gray); 
+            border-bottom-color: var(--icq-dark-gray); display: flex; flex-direction: column; 
+            box-shadow: 2px 2px 15px rgba(0,0,0,0.4); 
+        }
+        .title-bar { 
+            background: linear-gradient(90deg, var(--win-blue), #1084d0); color: white; 
+            padding: 3px 5px; display: flex; justify-content: space-between; align-items: center; 
+            font-weight: bold; cursor: move; 
+        }
+        .title-bar button {
+            width: 18px; height: 16px; font-size: 11px; line-height: 14px;
+            background: var(--icq-gray); border: 2px solid #fff;
+            border-right-color: #808080; border-bottom-color: #808080;
+            cursor: pointer; transition: all 0.08s ease;
+        }
+        .title-bar button:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+
+        /* Chat UI */
+        .icq-main { top: 40px; left: 210px; width: 580px; z-index: 10; }
+        .content-area { display: grid; grid-template-columns: 1fr 180px; padding: 5px; gap: 5px; height: 350px; }
+        #chat-display { background: white; border: 2px inset #fff; overflow-y: auto; padding: 8px; font-size: 13px; }
+        .sidebar { display: flex; flex-direction: column; gap: 5px; }
+        .user-list-box, .score-box { background: white; border: 2px inset #fff; }
+        .user-list-box { flex: 1; overflow-y: auto; }
+        .score-box { flex: 0.6; background: #f9f9f9; }
+        .list-header { background: var(--icq-dark-gray); color: white; padding: 2px; text-align: center; font-size: 10px; font-weight: bold; }
+        .user-link { display: flex; align-items: center; gap: 5px; padding: 4px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+        .user-link:hover { background: #e0e0ff; }
+
+        /* Start Menu & Taskbar */
+        .start-menu { 
+            position: absolute; bottom: 32px; left: 2px; width: 260px; background: var(--icq-gray); 
+            border: var(--win95-border) #fff; display: none; flex-direction: column; z-index: 1100; 
+            border-right-color: var(--icq-dark-gray); border-bottom-color: var(--icq-dark-gray); 
+        }
+        .start-sidebar { width: 30px; background: linear-gradient(to top, #000033, var(--win-blue)); 
+            position: absolute; left: 0; top: 0; bottom: 0; writing-mode: vertical-rl; color: #ccc; 
+            transform: rotate(180deg); padding: 10px 5px; font-weight: bold; 
+        }
+        .menu-container { margin-left: 30px; }
+        .menu-item { 
+            display: flex; align-items: center; gap: 10px; padding: 8px 15px; cursor: pointer; 
+            color: black; border: 2px solid transparent; transition: all 0.08s ease; 
+        }
+        .menu-item:hover { background: var(--win-blue); color: white; }
+        .menu-item:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px); background: var(--win-blue) !important;
+        }
+
+        .taskbar { 
+            position: absolute; bottom: 0; left: 0; right: 0; height: 32px; 
+            background: var(--icq-gray); border-top: 2px solid #fff; 
+            display: flex; align-items: center; padding: 0 5px; z-index: 1000; 
+        }
+        .start-btn { 
+            font-weight: bold; height: 24px; padding: 0 8px; display: flex; align-items: center; gap: 5px; 
+            border: 2px solid #fff; border-right-color: #808080; border-bottom-color: #808080; 
+            cursor: pointer; transition: all 0.08s ease; 
+        }
+        .start-btn:active, .start-btn.active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+
+        .btn-win { 
+            background: var(--icq-gray); border: 2px solid #fff; 
+            border-right-color: #808080; border-bottom-color: #808080; 
+            cursor: pointer; padding: 3px 10px; transition: all 0.08s ease; 
+        }
+        .btn-win:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+
+        .pm-window { width: 320px; bottom: 40px; right: 10px; display: none; z-index: 2000; }
+        fieldset {
+    border: 2px inset #fff !important;
+    margin-top: 10px;
+}
+legend {
+    padding: 0 5px;
+    font-weight: bold;
+    color: var(--win-blue);
+}
+#about-win b {
+    color: #000;
+}
+    </style>
+</head>
+<body id="os-body">
+
+<div class="start-menu" id="start-menu">
+    <div class="start-sidebar">PUCHAIN OS 2026</div>
+    <div class="menu-container">
+        <div class="menu-item has-submenu">
+            <img src="https://win98icons.alexmeub.com/icons/png/channels-4.png" width="20"> 
+            <span>Sponsors</span>
+            <div class="sponsor-submenu">
+                <div style="font-size: 11px; font-weight: bold; border-bottom: 1px solid #888; margin-bottom: 5px;">ติดต่องานแบนเนอร์</div>
+                <div style="background:white; border:1px inset #888; padding:5px; font-size: 10px;">
+                    Way2us@hotmail.com<br><br>
+                    <img src="https://via.placeholder.com/170x60?text=Your+Ad+Here" style="width:100%">
+                </div>
+            </div>
+        </div>
+        <div style="height:1px; background:#888; margin:5px 0;"></div>
+        <div class="menu-item" onclick="openApp('PUChain', 'https://puchain.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/2583/2583021.png" width="18"> PUChain Wallet</div>
+        <div class="menu-item" onclick="openApp('Radar', 'https://sentinel_radar.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/684/684908.png" width="18"> Sentinel Radar</div>
+        <div class="menu-item" onclick="toggleWindow('notepad-win')"><img src="https://cdn-icons-png.flaticon.com/512/3701/3701449.png" width="18"> Notepad</div>
+        <div style="height:1px; background:#888; margin:5px 0;"></div>
+        <div style="padding: 5px 15px; font-size: 10px; color: #666;">USERS ONLINE:</div>
+        <div id="start-user-list" style="max-height: 100px; overflow-y: auto;"></div>
+        <div class="menu-item" onclick="location.reload()"><img src="https://img.icons8.com/color/48/000000/shutdown.png" width="18"> Shutdown</div>
+    </div>
+</div>
+
+<div class="desktop-icons">
+    <div class="icon" onclick="openApp('PUChain', 'https://puchain.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/2583/2583021.png"><span>PUChain</span></div>
+    <div class="icon" onclick="openApp('Radar', 'https://sentinel_radar.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/684/684908.png"><span>Radar</span></div>
+    <div class="icon" onclick="toggleWindow('notepad-win')"><img src="https://cdn-icons-png.flaticon.com/512/3701/3701449.png"><span>Notepad</span></div>
+    <div class="icon" onclick="changeWallpaper()"><img src="https://cdn-icons-png.flaticon.com/512/2950/2950529.png"><span>Wallpaper</span></div>
+    <div class="icon" onclick="openApp('YouTube', 'https://www.youtube.com')"><img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png"><span>YouTube</span></div>
+    <div class="icon" onclick="openApp('Google', 'https://img.icons8.com/color/96/000000/google-logo.png')"><img src="https://img.icons8.com/color/96/000000/google-logo.png"><span>Google</span></div>
+    <div class="icon" onclick="openApp('Spotify', 'https://spotify.com')"><img src="https://img.icons8.com/color/96/000000/spotify.png"><span>Spotify</span></div>
+    <div class="icon" onclick="openApp('ChatGPT', 'https://chat.openai.com')"><img src="https://upload.wikimedia.org/wikipedia/commons/0/04/ChatGPT_logo.svg"><span>ChatGPT</span></div>
+    <div class="icon" onclick="openApp('jot', 'https://jot.pukmupee.com/')"><img src="https://img.icons8.com/color/96/000000/folder-invoices.png"><span>ขี้ลืมจด</span></div>
+</div>
+<div class="crypto-dashboard" id="crypto-panel">
+    <div class="crypto-header">
+        <span>MARKET WATCH</span>
+        <span id="market-status">LIVE</span>
+    </div>
+    
+    <div class="coin-row" id="coin-BTC">
+        <div class="coin-info">
+            <span class="coin-name">BTC</span>
+            <span class="coin-price" id="price-BTC">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-BTC"></div>
+    </div>
+
+    <div class="coin-row" id="coin-ETH">
+        <div class="coin-info">
+            <span class="coin-name">ETH</span>
+            <span class="coin-price" id="price-ETH">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-ETH"></div>
+    </div>
+
+    <div class="coin-row" id="coin-SOL">
+        <div class="coin-info">
+            <span class="coin-name">SOL</span>
+            <span class="coin-price" id="price-SOL">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-SOL"></div>
+    </div>
+
+    <div class="coin-row" id="coin-BNB">
+        <div class="coin-info">
+            <span class="coin-name">BNB</span>
+            <span class="coin-price" id="price-BNB">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-BNB"></div>
+    </div>
+</div>
+<div class="window icq-main" id="main-win">
+    <div class="title-bar">
+        <span>🌼 Global Chat - <span id="uin-display"></span></span>
+        <button onclick="toggleWindow('main-win')">X</button>
+    </div>
+    
+    <div style="background: #c0c0c0; border-bottom: 2px inset #fff; padding: 3px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+        <div id="network-status">
+            <span style="color: #008000;">●</span> 
+            NETWORK: <b id="total-online-count">0</b> NODES ONLINE
+        </div>
+        <div style="color: #444; font-style: italic;">PUK-PROTOCOL v3.1</div>
+    </div>
+    <div style="background: #ffffe1; padding: 3px 10px; border-bottom: 1px solid #ccc;" id="game-status">พิมพ์ "start game" เพื่อทายเลข 1-50</div>
+    <div class="content-area">
+        <div id="chat-display"></div>
+        <div class="sidebar">
+            <div class="list-header">ONLINE PEOPLE</div>
+            <div class="user-list-box" id="icq-user-list"></div>
+            <div class="list-header">TOP SCORES</div>
+            <div class="score-box" id="score-list"></div>
+        </div>
+    </div>
+<div style="padding:8px; border-top:1px solid #888; display:flex; gap:5px; background:var(--icq-gray); position:relative;">
+    <div class="emoji-container" id="emoji-popup">
+        <div class="emoji-btn" onclick="addEmoji('😊')">😊</div>
+        <div class="emoji-btn" onclick="addEmoji('😂')">😂</div>
+        <div class="emoji-btn" onclick="addEmoji('🔥')">🔥</div>
+        <div class="emoji-btn" onclick="addEmoji('🚀')">🚀</div>
+        <div class="emoji-btn" onclick="addEmoji('💎')">💎</div>
+        <div class="emoji-btn" onclick="addEmoji('⭐')">⭐</div>
+        <div class="emoji-btn" onclick="addEmoji('💻')">💻</div>
+        <div class="emoji-btn" onclick="addEmoji('📈')">📈</div>
+        <div class="emoji-btn" onclick="addEmoji('🤖')">🤖</div>
+        <div class="emoji-btn" onclick="addEmoji('💬')">💬</div>
+        <div class="emoji-btn" onclick="addEmoji('🎮')">🎮</div>
+        <div class="emoji-btn" onclick="addEmoji('🍺')">🍺</div>
+    </div>
+
+    <input id="msg-input" style="flex:1; padding:5px; border:2px inset #fff;" placeholder="Type message..." onkeypress="if(event.keyCode==13) sendMsg()">
+    
+    <button class="btn-win" onclick="toggleEmoji()" title="Choose Emoji">😊</button>
+    <button class="btn-win" onclick="sendMsg()">Send</button>
+</div>
+</div>
+<div class="window pm-window" id="pm-win">
+    <div class="title-bar"><span id="pm-title">Private Chat</span><button onclick="closePM()">X</button></div>
+    <div id="pm-chat-box" style="height:200px; background:white; margin:5px; overflow-y:auto; padding:8px; border:2px inset #fff;"></div>
+    <div style="padding:5px; display:flex; gap:2px;">
+        <input id="pm-input" style="flex:1;" onkeypress="if(event.keyCode==13) sendPM()">
+        <button class="btn-win" onclick="sendPM()">Send</button>
+    </div>
+</div>
+
+<div class="window" id="notepad-win" style="width:400px; height:300px; top:150px; left:450px; display:none;">
+    <div class="title-bar"><span>Notepad</span><button onclick="toggleWindow('notepad-win')">X</button></div>
+    <textarea style="flex:1; margin:5px; border:2px inset #fff; resize:none; padding:10px; font-family:monospace;"></textarea>
+</div>
+<div class="menu-item" onclick="toggleWindow('about-win')">
+    <img src="https://win98icons.alexmeub.com/icons/png/msagent-3.png" width="18"> 
+    About PUCHAIN OS
+</div>
+
+<div class="window" id="about-win" style="width:450px; top:100px; left:300px; display:none; z-index:3000;">
+    <div class="title-bar">
+        <span>System Information - PUCHAIN OS 2026</span>
+        <button onclick="toggleWindow('about-win')">X</button>
+    </div>
+    <div style="padding:15px; background:white; overflow-y:auto; flex:1; font-family: 'Courier New', monospace; font-size:12px;">
+        <div style="text-align:center; margin-bottom:15px;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="50"><br>
+            <b style="font-size:16px;">PUCHAIN OS v31.3</b><br>
+            <span>Global Anonymous Node Network</span>
+        </div>
+        
+        <fieldset style="border:1px solid #808080; padding:10px; margin-bottom:10px;">
+            <legend>Kernel Details</legend>
+            • <b>Core:</b> Python 3.10 / Flask-SocketIO<br>
+            • <b>Runtime:</b> Eventlet Monkey Patching<br>
+            • <b>Database:</b> SQLite3 (chat_system.db)<br>
+            • <b>Network:</b> Real-time WebSocket (Socket.io)
+        </fieldset>
+
+        <fieldset style="border:1px solid #808080; padding:10px;">
+            <legend>Program Modules</legend>
+            • <b>Pukchain Hub:</b> Blockchain core integration.<br>
+            • <b>Titan Bot Engine:</b> Quantitative trading logic.<br>
+            • <b>Anonymous Chat:</b> UIN-based privacy system.<br>
+            • <b>Global Game:</b> Multi-room number guessing.
+        </fieldset>
+
+        <p style="margin-top:15px; font-size:10px; color:#666;">
+            Registered to: <b>GEOMANss (Administrator)</b><br>
+            System Status: <span style="color:green; font-weight:bold;">OPERATIONAL</span>
+        </p>
+    </div>
+    <div style="padding:10px; background:var(--icq-gray); text-align:right; border-top:1px solid #888;">
+        <button class="btn-win" onclick="toggleWindow('about-win')" style="width:80px;">OK</button>
+    </div>
+</div>
+<div class="taskbar">
+    <div class="start-btn" id="start-btn" onclick="toggleStart(event)">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="16"> Start
+    </div>
+    <!-- นาฬิกาที่แก้ไขแล้ว -->
+    <div id="clock" 
+         style="margin-left:auto; border:2px inset #fff; padding:2px 10px; 
+                font-weight:bold; background:#eee; min-width:52px; text-align:center;">
+        00:00
+    </div>
+</div>
+
+<audio id="uhoh" src="https://www.soundboard.com/handler/DownLoadTrack.ashx?cliptoken=6697486f-669f-431a-9642-1e96a79857d4"></audio>
+<script>
+const socket = io();
+const myUIN = "UIN_" + Math.floor(Math.random()*899999 + 100000);
+const currentRoom = "main";
+    
+// --- เปลี่ยนตรงนี้ ---
+    let gameState = { active: false, target: 0, starter: null };
+    let currentPM_SID = null;
+    //
+// เชื่อมต่อ
+socket.emit("join_room", { room: currentRoom, user: myUIN });
+
+let lastUserCount = 0; // ตัวแปรเก็บจำนวนคนล่าสุด (วางไว้ข้างนอก socket.on)
+
+socket.on("update_people", (data) => {
+    const icqList = document.getElementById('icq-user-list');
+    const startList = document.getElementById('start-user-list');
+    const chat = document.getElementById('chat-display');
+    const onlineCountDisplay = document.getElementById('total-online-count');
+    const scoreBox = document.getElementById('score-list'); // ดึงส่วนแสดงคะแนน
+    
+    // ตรวจสอบโครงสร้างข้อมูลที่ส่งมาจาก Server
+    const onlineUsers = data.users || {};
+    const scores = data.scores || {}; // รับข้อมูลคะแนนจาก Database
+    const currentUserCount = Object.keys(onlineUsers).length;
+
+    // --- 1. อัปเดตตารางคะแนน (Top Scores) ---
+    if (scoreBox) {
+        // นำคะแนนมาเรียงลำดับจากมากไปน้อย (Sort)
+        const sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        
+        scoreBox.innerHTML = sortedScores.map(([name, score]) => `
+            <div style="padding:4px 8px; font-size:11px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#333;">👤 ${name}</span>
+                <b style="color:var(--win-blue); background:#e0e0e0; padding:0 4px; border-radius:2px;">${score}</b>
+            </div>
+        `).join('');
+
+        if (sortedScores.length === 0) {
+            scoreBox.innerHTML = '<div style="padding:10px; color:#999; text-align:center;">No scores yet</div>';
+        }
+    }
+
+    // --- 2. อัปเดตตัวเลขจำนวนคนออนไลน์ที่ส่วนบน ---
+    if (onlineCountDisplay) {
+        onlineCountDisplay.innerText = currentUserCount;
+        onlineCountDisplay.style.color = '#ff0000';
+        setTimeout(() => { onlineCountDisplay.style.color = '#000'; }, 500);
+    }
+
+    // --- 3. ระบบ Welcome Message ---
+    if (currentUserCount > lastUserCount && lastUserCount !== 0) {
+        const welcomeMsg = `<div style="color: #008000; font-size: 11px; margin: 5px 0; border-top: 1px dashed #ccc; padding-top: 3px; font-family: Tahoma;">
+            *** [SYSTEM] New node detected! A stranger has joined the network ***
+        </div>`;
+        chat.innerHTML += welcomeMsg;
+        chat.scrollTop = chat.scrollHeight;
+        document.getElementById('uhoh').play();
+    }
+    lastUserCount = currentUserCount;
+
+    // --- 4. อัปเดตรายชื่อคนออนไลน์ ---
+    icqList.innerHTML = ""; 
+    if(startList) startList.innerHTML = "";
+    Object.entries(onlineUsers).forEach(([sid, name]) => {
+        const isMe = (sid === socket.id || name === myUIN);
+        const userHTML = `
+            <div class="user-link" onclick="openPM('${name}', '${sid}')">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="12" style="filter: ${isMe ? 'hue-rotate(90deg)' : 'none'}">
+                <span style="${isMe ? 'font-weight: bold; color: var(--win-blue);' : ''}">${name} ${isMe ? '(Me)' : ''}</span>
+            </div>`;
+        icqList.innerHTML += userHTML;
+        
+        if(!isMe && startList) {
+            startList.innerHTML += `<div class="menu-item" onclick="openPM('${name}', '${sid}')">${name}</div>`;
+        }
+    });
+});
+    // แก้ไขฟังก์ชันส่งข้อความให้ตรวจเรื่องเกมและคะแนน
+// ฟังก์ชันส่งข้อความห้องแชทหลัก
+function sendMsg() {
+    const input = document.getElementById('msg-input');
+    const val = input.value.trim();
+    if (!val) return;
+
+    socket.emit("chat", { room: currentRoom, user: myUIN, msg: val });
+    
+    input.value = ""; 
+    input.focus();
+}
+        
+
+    // ฟังก์ชันส่งข้อความส่วนตัว (PM)
+    function sendPM() {
+        const input = document.getElementById('pm-input');
+        const msg = input.value.trim();
+        
+        if(!msg || !currentPM_SID) return;
+
+        socket.emit("private_chat", { target_sid: currentPM_SID, user: myUIN, msg: msg });
+        document.getElementById('pm-chat-box').innerHTML += `<div><b style="color:green">Me:</b> ${msg}</div>`;
+        
+        // เคลียร์ข้อความเดิมในช่อง PM
+        input.value = ""; 
+        input.focus();
+    }
+    socket.on("chat", (data) => {
+        const chat = document.getElementById('chat-display');
+        const color = data.user === "SYSTEM" ? "#d00" : "var(--win-blue)";
+        chat.innerHTML += `<div><b class="id-label" style="color:${color}">${data.user}</b>: ${data.msg}</div>`;
+        chat.scrollTop = chat.scrollHeight;
+        if(data.user !== myUIN) document.getElementById('uhoh').play();
+    });
+
+
+    function updateScoreDisplay() {
+        const box = document.getElementById('score-list');
+        box.innerHTML = Object.entries(scores)
+            .sort((a,b) => b[1] - a[1])
+            .map(([name, score]) => `<div style="padding:2px 5px; border-bottom:1px solid #eee;">🏆 ${name}: <b>${score}</b></div>`)
+            .join('');
+    }
+
+    function openPM(name, sid) {
+        if(sid === socket.id) return;
+        currentPM_SID = sid;
+        document.getElementById('pm-title').innerText = "Chat with " + name;
+        document.getElementById('pm-win').style.display = 'flex';
+    }
+
+
+    socket.on("private_chat", (data) => {
+        openPM(data.user, data.sender_sid);
+        document.getElementById('pm-chat-box').innerHTML += `<div><b style="color:blue">${data.user}:</b> ${data.msg}</div>`;
+        document.getElementById('uhoh').play();
+    });
+
+// ============== GUI Utils - Win95 Style ==============
+function toggleStart(e) {
+    e.stopPropagation();
+    const btn = document.getElementById('start-btn');
+    const menu = document.getElementById('start-menu');
+    
+    if (menu.style.display === 'flex') {
+        menu.style.display = 'none';
+        btn.classList.remove('active');
+    } else {
+        menu.style.display = 'flex';
+        btn.classList.add('active');
+    }
+}
+
+function toggleWindow(id) {
+    const w = document.getElementById(id);
+    w.style.display = (w.style.display === 'none' || w.style.display === '') ? 'flex' : 'none';
+}
+
+function closePM() {
+    document.getElementById('pm-win').style.display = 'none';
+}
+
+function openApp(n, u) {
+    window.open(u, n, "width=1000,height=700");
+}
+
+function changeWallpaper() {
+    document.body.style.backgroundImage = `url('https://picsum.photos/1920/1080?sig=${Math.random()}')`;
+}
+
+// ปิด Start Menu เมื่อคลิกที่อื่น
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('start-menu');
+    const btn = document.getElementById('start-btn');
+    if (!btn.contains(e.target)) {
+        menu.style.display = 'none';
+        btn.classList.remove('active');
+    }
+});
+
+// Draggable Windows (เหมือนเดิม)
+document.querySelectorAll('.window').forEach(win => {
+    let p1=0, p2=0, p3=0, p4=0;
+    const title = win.querySelector(".title-bar");
+    if (title) {
+        title.onmousedown = (e) => {
+            p3 = e.clientX; p4 = e.clientY;
+            document.onmousemove = (e) => {
+                p1 = p3 - e.clientX; p2 = p4 - e.clientY;
+                p3 = e.clientX; p4 = e.clientY;
+                win.style.top = (win.offsetTop - p2) + "px";
+                win.style.left = (win.offsetLeft - p1) + "px";
+            };
+            document.onmouseup = () => { document.onmousemove = null; };
+        };
+    }
+});
+    // Crypto Tracking Logic
+    const coins = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];
+    const priceElements = {
+        'BTCUSDT': document.getElementById('price-BTC'),
+        'ETHUSDT': document.getElementById('price-ETH'),
+        'SOLUSDT': document.getElementById('price-SOL'),
+        'BNBUSDT': document.getElementById('price-BNB')
+    };
+    let lastPrices = {};
+
+    async function updateCryptoPrices() {
+        try {
+            const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + JSON.stringify(coins));
+            const data = await response.json();
+            
+            data.forEach(item => {
+                const symbol = item.symbol;
+                const price = parseFloat(item.price).toLocaleString(undefined, { minimumFractionDigits: symbol === 'BTCUSDT' ? 1 : 2 });
+                const el = priceElements[symbol];
+                
+                // เปรียบเทียบราคาเพื่อเปลี่ยนสี
+                if (lastPrices[symbol]) {
+                    if (parseFloat(item.price) > lastPrices[symbol]) {
+                        el.className = 'coin-price price-up';
+                    } else if (parseFloat(item.price) < lastPrices[symbol]) {
+                        el.className = 'coin-price price-down';
+                    }
+                }
+                
+                el.innerText = '$' + price;
+                lastPrices[symbol] = parseFloat(item.price);
+                
+                // อัปเดต Mini Graph สุ่มจำลองความเคลื่อนไหว
+                updateMiniGraph(symbol.split('USDT')[0]);
+            });
+        } catch (err) {
+            console.error("Crypto API Error:", err);
+        }
+    }
+
+    function updateMiniGraph(coinId) {
+        const graph = document.getElementById('graph-' + coinId);
+        const bar = document.createElement('div');
+        bar.className = 'graph-bar';
+        const height = Math.floor(Math.random() * 20) + 5;
+        bar.style.height = height + 'px';
+        
+        if (graph.children.length > 30) {
+            graph.removeChild(graph.firstChild);
+        }
+        graph.appendChild(bar);
+    }
+
+    // เริ่มอัปเดตทุกๆ 2 วินาที
+    setInterval(updateCryptoPrices, 2000);
+    updateCryptoPrices();
+// ==================== นาฬิกา Taskbar (เดินจริง) ====================
+// ==================== นาฬิกา Taskbar (เดินจริง) ====================
+function updateClock() {
+    const clock = document.getElementById('clock');
+    const now = new Date();
+    let hours = now.getHours();
+    let minutes = now.getMinutes();
+    const ampm = hours >= 12 ? 'PM' : 'AM';
+    
+    hours = hours % 12;
+    hours = hours ? hours : 12; // 0 เป็น 12
+    
+    const timeString = `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}`;
+    clock.innerText = timeString;
+}
+
+// เริ่มนาฬิกา
+updateClock();                    // แสดงทันที
+setInterval(updateClock, 1000);   // อัปเดตทุก 1 วินาที
+function toggleEmoji() {
+    const popup = document.getElementById('emoji-popup');
+    popup.style.display = (popup.style.display === 'none' || popup.style.display === '') ? 'grid' : 'none';
+}
+
+function addEmoji(emoji) {
+    const input = document.getElementById('msg-input');
+    input.value += emoji;
+    input.focus();
+    // ปิด popup หลังจากเลือก (หรือจะไม่ปิดก็ได้แล้วแต่ชอบครับ)
+    // document.getElementById('emoji-popup').style.display = 'none';
+}
+
+// ปิด Emoji Popup เมื่อคลิกที่อื่นในหน้าต่างแชท
+document.getElementById('chat-display').onclick = () => {
+    document.getElementById('emoji-popup').style.display = 'none';
+};
+</script>
+</body>
+</html>

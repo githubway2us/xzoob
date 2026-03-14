@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>NASA MISSION CONTROL - DYNAMIC CONSOLE</title>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/Sortable/1.15.0/Sortable.min.js"></script>
+    <style>
+        :root {
+            --nasa-blue: #0b3d91;
+            --nasa-red: #fc3d21;
+            --bg-deep: #020205;
+            --text-glow: #79f2ff;
+            --border-dim: #1a3a4a;
+            --alert-orange: #ff9800;
+        }
+
+        body { 
+            background: var(--bg-deep);
+            color: var(--text-glow);
+            margin: 0; padding: 10px;
+            font-family: 'Segoe UI', sans-serif;
+            height: 98vh;
+            overflow: hidden;
+            text-transform: uppercase;
+        }
+
+        /* Grid Layout */
+        #mission-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            grid-template-rows: repeat(2, 1fr);
+            gap: 15px;
+            height: calc(100% - 40px);
+        }
+
+        .node-container {
+            position: relative;
+            background: rgba(10, 20, 30, 0.9);
+            border: 1px solid var(--border-dim);
+            display: flex;
+            flex-direction: column;
+            transition: border 0.3s, box-shadow 0.3s;
+            cursor: default;
+        }
+
+        /* คลาสสำหรับตอนกำลังลาก */
+        .sortable-ghost { opacity: 0.3; border: 2px dashed var(--text-glow); }
+
+        .title-bar {
+            background: rgba(11, 61, 145, 0.4);
+            border-bottom: 1px solid var(--border-dim);
+            padding: 8px 12px;
+            font-size: 11px;
+            font-weight: bold;
+            display: flex;
+            justify-content: space-between;
+            cursor: grab; /* สัญลักษณ์ว่าลากได้ */
+        }
+
+        .title-bar:active { cursor: grabbing; }
+
+        iframe {
+            flex-grow: 1;
+            border: none;
+            background: #000;
+            pointer-events: auto; /* ให้กดข้างใน iframe ได้ */
+        }
+
+        /* เอฟเฟกต์กระพริบเมื่อมีการสื่อสาร (Incoming Signal) */
+        .incoming-msg {
+            animation: nasa-blink 1s infinite !important;
+            border-color: var(--alert-orange) !important;
+            box-shadow: 0 0 20px rgba(255, 152, 0, 0.4);
+        }
+
+        @keyframes nasa-blink {
+            0% { background: rgba(10, 20, 30, 0.9); }
+            50% { background: rgba(255, 152, 0, 0.2); }
+            100% { background: rgba(10, 20, 30, 0.9); }
+        }
+
+        .nasa-footer {
+            position: fixed;
+            bottom: 0; left: 0; right: 0;
+            background: var(--nasa-blue);
+            color: white;
+            font-size: 10px;
+            padding: 4px 20px;
+            display: flex;
+            justify-content: space-between;
+            z-index: 100;
+        }
+
+        /* ปุ่มจำลองสำหรับทดสอบ (ลบออกได้) */
+        .test-btn {
+            position: fixed; top: 5px; right: 5px;
+            z-index: 999; font-size: 9px; background: #333; color: #fff;
+            border: 1px solid #555; padding: 2px 5px; cursor: pointer;
+        }
+    </style>
+</head>
+<body>
+
+    <button class="test-btn" onclick="simulateAlert()">TEST ALERT</button>
+
+    <div id="mission-grid">
+        <div class="node-container" id="room-1">
+            <div class="title-bar"><span>● FLIGHT_DIRECTOR [1]</span><span>:: DRAG</span></div>
+            <iframe src="/room/1"></iframe>
+        </div>
+
+        <div class="node-container" id="room-2">
+            <div class="title-bar"><span>● PAYLOAD_SPEC [2]</span><span>:: DRAG</span></div>
+            <iframe src="/room/2"></iframe>
+        </div>
+
+        <div class="node-container" id="room-b4c">
+            <div class="title-bar" style="color:var(--nasa-red)"><span>● SECURE_COMM [B4C25CF5]</span><span>:: DRAG</span></div>
+            <iframe src="/room/b4c25cf5"></iframe>
+        </div>
+
+        <div class="node-container" id="room-b6e">
+            <div class="title-bar"><span>● BIO_METRICS [B6E03A45]</span><span>:: DRAG</span></div>
+            <iframe src="/room/b6e03a45"></iframe>
+        </div>
+
+        <div class="node-container" id="room-6c2">
+            <div class="title-bar"><span>● CAPCOM_LINK [6C2F45D4]</span><span>:: DRAG</span></div>
+            <iframe src="/room/6c2f45d4"></iframe>
+        </div>
+    </div>
+
+    <div class="nasa-footer">
+        <span>HOUSTON M.C.C | SYSTEM: ONLINE</span>
+        <span id="timestamp">MET 00:00:00</span>
+    </div>
+
+    <script>
+        // 1. ระบบ Drag & Drop
+        const grid = document.getElementById('mission-grid');
+        new Sortable(grid, {
+            animation: 150,
+            handle: '.title-bar', // ลากได้เฉพาะตรงแถบหัวข้อ
+            ghostClass: 'sortable-ghost'
+        });
+
+        // 2. ระบบนับเวลา MET
+        let sec = 0;
+        setInterval(() => {
+            sec++;
+            let h = Math.floor(sec / 3600).toString().padStart(2, '0');
+            let m = Math.floor((sec % 3600) / 60).toString().padStart(2, '0');
+            let s = (sec % 60).toString().padStart(2, '0');
+            document.getElementById('timestamp').innerText = `MET ${h}:${m}:${s}`;
+        }, 1000);
+
+        // 3. ระบบกระพริบเมื่อมี "การคุย" (Message Detection)
+        // หมายเหตุ: การตรวจจับข้อความใน iframe ต่าง domain อาจติดเรื่อง Security (CORS)
+        // แต่ถ้าเป็นระบบภายในเดียวกัน คุณสามารถใช้ postMessage() ได้
+        window.addEventListener('message', function(event) {
+            // สมมติว่าใน iframe ส่ง message มาว่า { type: 'new_msg', room: '1' }
+            if (event.data.type === 'new_msg') {
+                triggerAlert(event.data.room);
+            }
+        });
+
+        function triggerAlert(roomId) {
+            const el = document.getElementById('room-' + roomId);
+            if (el) {
+                el.classList.add('incoming-msg');
+                // หยุดกระพริบหลังจาก 5 วินาที
+                setTimeout(() => el.classList.remove('incoming-msg'), 5000);
+            }
+        }
+
+        // ฟังก์ชันจำลองการแจ้งเตือน (เอาไว้ทดสอบ)
+        function simulateAlert() {
+            const rooms = ['1', '2', 'b4c', 'b6e', '6c2'];
+            const randomRoom = rooms[Math.floor(Math.random() * rooms.length)];
+            triggerAlert(randomRoom);
+        }
+    </script>
+</body>
+</html>

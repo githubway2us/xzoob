@@ -1,0 +1,7 @@
+tunnel: 9f9c4128-0434-4191-bac8-656b00a95d1f
+credentials-file: /etc/cloudflared/9f9c4128-0434-4191-bac8-656b00a95d1f.json
+
+ingress:
+  - hostname: os.pukmupee.com
+    service: http://xzoob:7172
+  - service: http_status:404

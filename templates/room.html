@@ -1,0 +1,1807 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <meta name="mobile-web-app-capable" content="yes">
+    <title>PUCHAIN OS 2026 - Global Edition</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+   <style>
+        :root {
+            --icq-green: #33cc33; --icq-gray: #d4d0c8;
+            --icq-dark-gray: #808080; --win95-border: 2px solid;
+            --win-blue: #000080;
+        }
+        body { 
+            background: #008080 no-repeat center center fixed; background-size: cover;
+            font-family: 'Tahoma', sans-serif; font-size: 12px; margin: 0; height: 100vh; overflow: hidden;
+        }
+        /* คุมขนาดหน้าจอให้พอดีกับมือถือ */
+@media screen and (max-width: 600px) {
+    /* หน้าต่างจะขยายเต็มจอเมื่อเปิดบนมือถือ */
+    .window {
+        width: 95vw !important;
+        height: 80vh !important;
+        left: 2.5vw !important;
+        top: 10px !important;
+        position: fixed !important;
+    }
+
+    /* ปรับปุ่มกดให้ใหญ่ขึ้น (Finger Friendly) */
+    .btn-win, button {
+        padding: 8px 12px !important;
+        min-height: 35px;
+    }
+
+    /* ปรับ Taskbar ด้านล่างให้สูงขึ้น */
+    .taskbar {
+        height: 45px !important;
+    }
+
+    #start-btn {
+        width: 80px !important;
+        font-size: 14px !important;
+    }
+
+/* แก้ไขช่องแสดงแชทหลัก */
+#chat-display {
+    background: white;
+    border: 2px inset #fff;
+    overflow-y: auto;
+    padding: 10px;
+    font-size: 13px;
+    display: flex;         /* ใช้ Flexbox คุมข้อความ */
+    flex-direction: column; /* เรียงจากบนลงล่าง */
+    gap: 8px;              /* ระยะห่างระหว่างข้อความ */
+    word-break: break-word; /* ตัดคำที่ยาวเกินไป */
+}
+
+/* ปรับปรุง Message Bubble ให้รองรับข้อความยาว */
+.msg-bubble {
+    max-width: 85%;        /* ไม่ให้กว้างเกิน 85% ของกรอบ */
+    padding: 6px 12px;
+    border-radius: 8px;
+    position: relative;
+    font-family: 'Tahoma', sans-serif;
+    line-height: 1.5;      /* เว้นบรรทัดให้อ่านง่าย */
+    border: 1px solid rgba(0,0,0,0.1);
+    box-shadow: 1px 1px 0px #fff inset;
+    white-space: pre-wrap; /* รักษาการขึ้นบรรทัดใหม่ที่ส่งมา */
+    word-wrap: break-word; /* ตัดคำภาษาอังกฤษยาวๆ */
+    overflow-wrap: break-word;
+}
+
+/* แก้ไขกรณีข้อความที่เป็น div ทั่วไปในแชท */
+#chat-display div {
+    max-width: 100%;
+    white-space: normal;
+}}
+
+    /* หน้าต่างเซียมซีและเกม Snake */
+    #siamsee-img {
+        width: 80px !important;
+    }
+    
+    canvas#snakeCanvas {
+        width: 100% !important;
+        height: auto !important;
+    }
+/* ป้องกันการ Zoom และค้างบนมือถือ */
+.ctrl-btn {
+    height: 45px !important;
+    font-size: 18px !important;
+    touch-action: manipulation;
+    user-select: none;
+    -webkit-tap-highlight-color: transparent;
+}
+
+/* ทำให้ปุ่มดูยุบลงเมื่อกด (Win95 Style) */
+.ctrl-btn:active {
+    background: #c0c0c0 !important;
+    border: 2px inset #fff !important;
+}
+
+@media screen and (max-width: 600px) {
+    #snake-win {
+        width: 95vw !important;
+        left: 2.5vw !important;
+        top: 50px !important;
+    }
+    #snakeCanvas {
+        width: 100% !important;
+        height: auto !important;
+    }
+}
+        /* Banner Style */
+.chat-banner {
+    width: 100%;
+    padding: 5px;
+    box-sizing: border-box;
+    background: var(--icq-gray);
+    border-bottom: 2px inset #fff;
+    text-align: center;
+}
+.chat-banner img {
+    max-width: 100%;
+    height: auto;
+    border: 1px solid #808080;
+    box-shadow: 1px 1px 0px #fff;
+    display: block;
+    margin: 0 auto;
+}
+/* ใส่ใน <style> */
+.id-label[style*="BOT_"] {
+    color: #ff8c00 !important; /* สีส้มสำหรับบอท */
+    font-style: italic;
+}
+        /* Crypto Dashboard */
+        .crypto-dashboard {
+            position: absolute; top: 20px; right: 20px; width: 180px;
+            background: rgba(0, 0, 0, 0.7); border: var(--win95-border) #fff;
+            border-right-color: var(--icq-dark-gray); border-bottom-color: var(--icq-dark-gray);
+            padding: 10px; z-index: 100; color: #00ff00;
+            font-family: 'Courier New', monospace; box-shadow: 4px 4px 10px rgba(0,0,0,0.5);
+        }
+        .crypto-header { font-size: 10px; border-bottom: 1px solid #00ff00; margin-bottom: 8px; padding-bottom: 2px; display: flex; justify-content: space-between; }
+        .coin-row { margin-bottom: 10px; display: flex; flex-direction: column; }
+        .coin-info { display: flex; justify-content: space-between; align-items: center; font-size: 12px; }
+        .coin-name { color: #fff; font-weight: bold; }
+        .coin-price { font-weight: bold; transition: all 0.3s; }
+        .price-up { color: #00ff00; text-shadow: 0 0 5px #00ff00; }
+        .price-down { color: #ff3333; text-shadow: 0 0 5px #ff3333; }
+        .mini-graph { width: 100%; height: 25px; margin-top: 3px; border-bottom: 1px solid #444; display: flex; align-items: flex-end; gap: 1px; }
+        .graph-bar { width: 4px; background: #00ff00; opacity: 0.5; }
+
+        /* Desktop Icons */
+.desktop-icons { 
+    position: absolute; 
+    top: 20px; 
+    left: 20px; 
+    display: grid; 
+    /* กำหนดให้มี 3 แถว ความสูงแถวละ 95px */
+    grid-template-rows: repeat(3, 95px); 
+    /* ให้ขยายคอลัมน์ออกไปทางขวาอัตโนมัติ */
+    grid-auto-flow: column; 
+    gap: 15px; 
+    z-index: 5; 
+}
+
+        /* ==================== WIN95 REAL CLICK EFFECT (เวอร์ชันสมบูรณ์) ==================== */
+        .icon {
+            display: flex; flex-direction: column; align-items: center; color: white; 
+            text-shadow: 1px 1px 2px #000; cursor: pointer; text-align: center;
+            padding: 4px; border: 2px solid transparent; transition: all 0.08s ease;
+        }
+        .icon img { width: 45px; height: 45px; margin-bottom: 5px; filter: drop-shadow(2px 2px 2px rgba(0,0,0,0.5)); }
+        .icon span { 
+            background: rgba(0,0,0,0.5); padding: 2px 5px; border-radius: 3px; 
+            font-size: 11px; width: 75px; word-wrap: break-word; 
+        }
+        .icon:active {
+            transform: translate(2px, 2px);
+            border-top-color: #808080 !important;
+            border-left-color: #808080 !important;
+            border-right-color: #fff !important;
+            border-bottom-color: #fff !important;
+            background: rgba(0,0,0,0.2);
+        }
+        .icon:active span { background: rgba(0,0,128,0.7); color: white; }
+        /* ==================== MOBILE OPTIMIZATION ==================== */
+@media (max-width: 768px) {
+    body {
+        overflow: auto; /* ยอมให้ scroll ได้ในแนวตั้งถ้าจำเป็น */
+    }
+
+    /* 1. ปรับ Desktop Icons ให้เล็กลงและเรียงใหม่ */
+    .desktop-icons {
+        grid-template-columns: repeat(3, 1fr); /* 3 คอลัมน์บนมือถือ */
+        gap: 10px;
+        left: 10px;
+        top: 10px;
+        width: calc(100% - 20px);
+    }
+    .icon img { width: 35px; height: 35px; }
+    .icon span { width: 60px; font-size: 10px; }
+
+    /* 2. ปรับ Crypto Dashboard ให้เล็กลงหรือซ่อนไว้ใน Taskbar */
+    .crypto-dashboard {
+        position: relative;
+        top: 0; right: 0;
+        width: 100%;
+        box-sizing: border-box;
+        margin-bottom: 5px;
+        display: none; /* ซ่อนไว้ก่อนเพื่อประหยัดพื้นที่แชท */
+    }
+
+    /* 3. หน้าต่างแชทหลัก (ICQ Main) ขยายเต็มจอ */
+    .icq-main {
+        position: fixed !important;
+        top: 0 !important;
+        left: 0 !important;
+        width: 100vw !important;
+        height: calc(100vh - 32px) !important; /* เว้นที่ให้ Taskbar */
+        border: none;
+    }
+
+    .content-area {
+        grid-template-columns: 1fr; /* เอา Sidebar ออกไปต่อท้ายด้านล่าง */
+        height: auto;
+        flex-grow: 1;
+        overflow-y: auto;
+    }
+
+    #chat-display {
+        height: 50vh; /* ล็อกความสูงแชทบนมือถือ */
+    }
+
+    .sidebar {
+        display: none; /* ซ่อนรายชื่อคนในหน้าหลักเพื่อประหยัดที่ */
+    }
+
+    /* 4. ปรับขนาด Input และปุ่ม */
+    #msg-input {
+        font-size: 16px; /* ป้องกัน iOS Auto-zoom */
+    }
+    
+    .btn-win {
+        padding: 8px 15px; /* ใหญ่ขึ้นเพื่อให้กดง่าย */
+    }
+
+    /* 5. Start Menu ปรับความกว้าง */
+    .start-menu {
+        width: 80vw;
+        bottom: 32px;
+    }
+/* Custom Scrollbar สำหรับช่องแชท */
+#chat-display::-webkit-scrollbar { width: 12px; }
+#chat-display::-webkit-scrollbar-track { background: #eee; border: 1px inset #fff; }
+#chat-display::-webkit-scrollbar-thumb { 
+    background: var(--icq-gray); 
+    border: 2px solid #fff; 
+    border-right-color: #808080; border-bottom-color: #808080;
+}
+
+/* Chat Bubbles Style */
+.chat-msg {
+    margin-bottom: 10px;
+    display: flex;
+    flex-direction: column;
+}
+#sponsor-win img:hover {
+    outline: 2px solid var(--win-blue);
+    cursor: pointer;
+}
+.msg-bubble {
+    max-width: 85%;
+    padding: 6px 10px;
+    border-radius: 8px;
+    position: relative;
+    font-family: 'Tahoma', sans-serif;
+    line-height: 1.4;
+    border: 1px solid rgba(0,0,0,0.1);
+    box-shadow: 1px 1px 0px #fff inset;
+}
+
+/* ข้อความของคนอื่น (สีเขียว ICQ) */
+.msg-other { align-items: flex-start; }
+.msg-other .msg-bubble { 
+    background: #e6ffcc; /* เขียวอ่อน */
+    border-left: 4px solid var(--icq-green);
+}
+
+/* ข้อความของเรา (สีฟ้า) */
+.msg-me { align-items: flex-end; }
+.msg-me .msg-bubble { 
+    background: #e6f3ff; /* ฟ้าอ่อน */
+    border-right: 4px solid var(--win-blue);
+}
+
+.msg-info { font-size: 10px; color: #666; margin-bottom: 2px; }
+.msg-time { font-size: 9px; color: #999; margin-top: 3px; text-align: right; }
+    /* 6. ย้ายนาฬิกาไปซ้ายนิดนึงบนมือถือ */
+    #clock {
+        margin-left: auto; 
+        border: 2px inset #fff; /* ขอบบุ๋มลงไปแบบ Win95 */
+        padding: 2px 8px; 
+        background: #d4d0c8; 
+        font-weight: bold;
+        min-width: 60px; /* ล็อกความกว้างขั้นต่ำไม่ให้ Taskbar ขยับ */
+        text-align: center;
+        font-family: 'Tahoma', sans-serif;
+        font-size: 12px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+    }
+}
+
+/* ปรับปรุงให้ Title Bar ลากไม่ได้บนมือถือเพื่อไม่ให้กวนการ Scroll */
+@media (pointer: coarse) {
+    .title-bar {
+        cursor: default;
+    }
+}
+/* Emoji Picker Popup */
+.emoji-container {
+    position: absolute;
+    bottom: 45px;
+    right: 5px;
+    background: var(--icq-gray);
+    border: var(--win95-border) #fff;
+    border-right-color: var(--icq-dark-gray);
+    border-bottom-color: var(--icq-dark-gray);
+    display: none;
+    grid-template-columns: repeat(6, 1fr);
+    gap: 3px;
+    padding: 5px;
+    z-index: 3000;
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.3);
+}
+.emoji-btn {
+    font-size: 16px;
+    cursor: pointer;
+    text-align: center;
+    padding: 3px;
+    border: 1px solid transparent;
+}
+.emoji-btn:hover {
+    background: var(--win-blue);
+    color: white;
+}
+/* ค้นหาและแทนที่ CSS ส่วนแชทเดิมด้วยตัวนี้ */
+#chat-display div {
+    white-space: normal !important; /* ยอมให้ขึ้นบรรทัดใหม่ */
+    word-wrap: break-word;         /* ตัดคำที่ยาวเกินไปป้องกัน UI แตก */
+    overflow-wrap: break-word;
+    display: block;
+    line-height: 1.5;              /* เพิ่มระยะบรรทัดให้อ่านง่าย */
+    margin-bottom: 6px;
+    padding: 2px 0;
+}
+
+/* ปรับสีชื่อ ID บอทให้เด่น (ตามที่คุณใส่คอมเมนต์ไว้) */
+.id-label-bot {
+    color: #ff8c00 !important;
+    font-weight: bold;
+    font-style: italic;
+}
+        /* Window System */
+        .window { 
+            position: absolute; background: var(--icq-gray); 
+            border: var(--win95-border) #fff; border-right-color: var(--icq-dark-gray); 
+            border-bottom-color: var(--icq-dark-gray); display: flex; flex-direction: column; 
+            box-shadow: 2px 2px 15px rgba(0,0,0,0.4); 
+        }
+        .title-bar { 
+            background: linear-gradient(90deg, var(--win-blue), #1084d0); color: white; 
+            padding: 3px 5px; display: flex; justify-content: space-between; align-items: center; 
+            font-weight: bold; cursor: move; 
+        }
+        .title-bar button {
+            width: 18px; height: 16px; font-size: 11px; line-height: 14px;
+            background: var(--icq-gray); border: 2px solid #fff;
+            border-right-color: #808080; border-bottom-color: #808080;
+            cursor: pointer; transition: all 0.08s ease;
+        }
+        .title-bar button:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+
+        /* Chat UI */
+/* 1. ปรับหน้าต่างหลักให้เป็น Flex Column */
+.icq-main { 
+    top: 40px; 
+    left: 210px; 
+    width: 580px; 
+    height: 500px; /* กำหนดความสูงรวมที่ต้องการของหน้าต่าง */
+    z-index: 10; 
+    display: flex; 
+    flex-direction: column; 
+    overflow: hidden; /* กันรั่ว */
+}
+
+/* 2. ปรับ Content Area ให้กินพื้นที่ที่เหลือ */
+.content-area { 
+    display: grid; 
+    grid-template-columns: 1fr 180px; 
+    padding: 5px; 
+    gap: 5px; 
+    flex: 1;         /* สำคัญ: ให้ขยายกินพื้นที่ที่เหลือจาก header */
+    min-height: 0;   /* สำคัญ: ป้องกัน grid ดันจนทะลุ */
+}
+
+/* 3. ส่วนแชทและ Sidebar จะต้อง Scroll ได้ในตัวมันเอง */
+#chat-display { 
+    background: white; 
+    border: 2px inset #fff; 
+    overflow-y: auto; 
+    padding: 8px; 
+    font-size: 13px; 
+}
+
+.sidebar { 
+    display: flex; 
+    flex-direction: column; 
+    gap: 5px; 
+    min-height: 0; /* ป้องกันลูกล้น */
+}
+
+.user-list-box { 
+    flex: 1; 
+    overflow-y: auto; 
+}
+
+.score-box { 
+    flex: 0.6; 
+    overflow-y: auto; /* เพิ่มอันนี้ด้วยกันคะแนนเยอะจนล้น */
+    background: #f9f9f9; 
+}
+        .list-header { background: var(--icq-dark-gray); color: white; padding: 2px; text-align: center; font-size: 10px; font-weight: bold; }
+        .user-link { display: flex; align-items: center; gap: 5px; padding: 4px; cursor: pointer; border-bottom: 1px solid #f0f0f0; }
+        .user-link:hover { background: #e0e0ff; }
+
+        /* Start Menu & Taskbar */
+        .start-menu { 
+            position: absolute; bottom: 32px; left: 2px; width: 260px; background: var(--icq-gray); 
+            border: var(--win95-border) #fff; display: none; flex-direction: column; z-index: 1100; 
+            border-right-color: var(--icq-dark-gray); border-bottom-color: var(--icq-dark-gray); 
+        }
+        .start-sidebar { width: 30px; background: linear-gradient(to top, #000033, var(--win-blue)); 
+            position: absolute; left: 0; top: 0; bottom: 0; writing-mode: vertical-rl; color: #ccc; 
+            transform: rotate(180deg); padding: 10px 5px; font-weight: bold; 
+        }
+        .menu-container { margin-left: 30px; }
+        .menu-item { 
+            display: flex; align-items: center; gap: 10px; padding: 8px 15px; cursor: pointer; 
+            color: black; border: 2px solid transparent; transition: all 0.08s ease; 
+        }
+        .menu-item:hover { background: var(--win-blue); color: white; }
+        .menu-item:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px); background: var(--win-blue) !important;
+        }
+
+        .taskbar { 
+            position: absolute; bottom: 0; left: 0; right: 0; height: 32px; 
+            background: var(--icq-gray); border-top: 2px solid #fff; 
+            display: flex; align-items: center; padding: 0 5px; z-index: 1000; 
+        }
+        .start-btn { 
+            font-weight: bold; height: 24px; padding: 0 8px; display: flex; align-items: center; gap: 5px; 
+            border: 2px solid #fff; border-right-color: #808080; border-bottom-color: #808080; 
+            cursor: pointer; transition: all 0.08s ease; 
+        }
+        .start-btn:active, .start-btn.active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+        .start-btn.active {
+            background: #c0c0c0 !important;
+            box-shadow: inset 2px 2px 0px #000;
+            color: #000;
+        }
+        .start-btn img {
+            filter: drop-shadow(1px 1px 0px white);
+        }
+        .btn-win { 
+            background: var(--icq-gray); border: 2px solid #fff; 
+            border-right-color: #808080; border-bottom-color: #808080; 
+            cursor: pointer; padding: 3px 10px; transition: all 0.08s ease; 
+        }
+        .btn-win:active {
+            border-top-color: #808080; border-left-color: #808080;
+            border-right-color: #fff; border-bottom-color: #fff;
+            transform: translate(1px, 1px);
+        }
+
+        .pm-window { width: 320px; bottom: 40px; right: 10px; display: none; z-index: 2000; }
+        fieldset {
+    border: 2px inset #fff !important;
+    margin-top: 10px;
+}
+legend {
+    padding: 0 5px;
+    font-weight: bold;
+    color: var(--win-blue);
+}
+#about-win b {
+    color: #000;
+}
+    </style>
+</head>
+<body id="os-body">
+
+<div class="start-menu" id="start-menu">
+    <div class="start-sidebar">PUCHAIN OS 2026</div>
+    <div class="menu-container">
+<div class="menu-item has-submenu">
+    <img src="https://win98icons.alexmeub.com/icons/png/channels-4.png" width="20"> 
+    <span>Sponsors</span>
+    <div class="sponsor-submenu">
+        <div style="font-size: 11px; font-weight: bold; border-bottom: 1px solid #888; margin-bottom: 5px;">ติดต่องานแบนเนอร์</div>
+        <div style="background:white; border:1px inset #888; padding:5px; font-size: 10px;">
+            Way2us@hotmail.com<br><br>
+            <img src="/static/img/b01.jpg" style="width:100%; border:1px solid #ccc;">
+        </div>
+    </div>
+</div>
+<div class="menu-item" onclick="toggleWindow('sponsor-win')">
+    <img src="https://win98icons.alexmeub.com/icons/png/channels-4.png" width="20"> 
+    <span>Sponsors</span>
+</div>
+        <div style="height:1px; background:#888; margin:5px 0;"></div>
+        <div class="menu-item" onclick="openApp('PUChain', 'https://puchain.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/2583/2583021.png" width="18"> PUChain Wallet</div>
+        <div class="menu-item" onclick="toggleWindow('mine-win'); initMines();"><img src="https://win98icons.alexmeub.com/icons/png/minesweeper-0.png" width="18"> Minesweeper</div>
+        <div class="menu-item" onclick="openApp('Radar', 'https://sentinel_radar.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/684/684908.png" width="18"> Sentinel Radar</div>
+        <div class="menu-item" onclick="toggleWindow('notepad-win')"><img src="https://cdn-icons-png.flaticon.com/512/3701/3701449.png" width="18"> Notepad</div>
+        <div class="menu-item" onclick="toggleWindow('privacy-win')"><img src="https://win98icons.alexmeub.com/icons/png/key_padlock-0.png" width="18"> Privacy Policy</div>
+        <div class="menu-item" onclick="toggleWindow('about-win')"><img src="https://win98icons.alexmeub.com/icons/png/msagent-3.png" width="18"> About PUCHAIN OS</div>
+        <div style="height:1px; background:#888; margin:5px 0;"></div>
+        <div style="padding: 5px 15px; font-size: 10px; color: #666;">USERS ONLINE:</div>
+        <div id="start-user-list" style="max-height: 100px; overflow-y: auto;"></div>
+        <div class="menu-item" onclick="location.reload()"><img src="https://img.icons8.com/color/48/000000/shutdown.png" width="18"> Shutdown</div>
+    </div>
+</div>
+
+<div class="desktop-icons">
+    <div class="icon" onclick="openApp('PUChain', 'https://puchain.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/2583/2583021.png"><span>PUChain</span></div>
+    <div class="icon" onclick="openApp('Radar', 'https://sentinel_radar.pukmupee.com')"><img src="https://cdn-icons-png.flaticon.com/512/684/684908.png"><span>Radar</span></div>
+    <div class="icon" onclick="toggleWindow('notepad-win')"><img src="https://cdn-icons-png.flaticon.com/512/3701/3701449.png"><span>Notepad</span></div>
+    <div class="icon" onclick="changeWallpaper()"><img src="https://cdn-icons-png.flaticon.com/512/2950/2950529.png"><span>Wallpaper</span></div>
+    <div class="icon" onclick="openApp('YouTube', 'https://www.youtube.com')"><img src="https://cdn-icons-png.flaticon.com/512/1384/1384060.png"><span>YouTube</span></div>
+    <div class="icon" onclick="openApp('Google', 'https://img.icons8.com/color/96/000000/google-logo.png')"><img src="https://img.icons8.com/color/96/000000/google-logo.png"><span>Google</span></div>
+    <div class="icon" onclick="openApp('Spotify', 'https://spotify.com')"><img src="https://img.icons8.com/color/96/000000/spotify.png"><span>Spotify</span></div>
+    <div class="icon" onclick="openApp('ChatGPT', 'https://chat.openai.com')"><img src="https://upload.wikimedia.org/wikipedia/commons/0/04/ChatGPT_logo.svg"><span>ChatGPT</span></div>
+    <div class="icon" onclick="openApp('jot', 'https://jot.pukmupee.com/')"><img src="https://img.icons8.com/color/96/000000/folder-invoices.png"><span>ขี้ลืมจด</span></div>
+    <div class="icon" onclick="openApp('Facebook', 'https://www.facebook.com/kumpeeKBC/')"><img src="https://cdn-icons-png.flaticon.com/512/733/733547.png"><span>คัมภีร์สายกระบี่คริปโต</span></div>
+    <div class="icon" onclick="toggleWindow('mine-win'); initMines();"><img src="https://win98icons.alexmeub.com/icons/png/minesweeper-0.png"><span>Minesweeper</span></div>
+    <div class="icon" onclick="openApp('transport', 'https://logi.pukmupee.com/')"><img src="https://img.icons8.com/color/96/000000/folder-invoices.png"><span>App บริษัทขนส่ง</span></div>
+    <div class="icon" onclick="toggleWindow('siamsee-win')"><img src="https://win98icons.alexmeub.com/icons/png/briefcase-2.png"><span>เขย่าเซียมซี</span></div>
+    <div class="icon" onclick="toggleWindow('snake-win'); startSnake();"><img src="https://win98icons.alexmeub.com/icons/png/game_solitaire-0.png"><span>Snake Game</span></div>
+
+</div>
+
+</div>
+<!-- Crypto + Sensors Dashboard (วางเหนือราคา BTC) -->
+<div class="crypto-dashboard" id="crypto-panel">
+    <!-- Sensors Dashboard (ใหม่) -->
+    <div class="crypto-header" style="border-bottom: 1px solid #00ff00; margin-bottom: 8px;">
+        <span>PUCHAIN LIVE</span>
+        <span id="sensor-status" style="color:#ffcc00;">Waiting permission...</span>
+    </div>
+
+    <div class="crypto-header">
+        <span>MARKET WATCH</span>
+        <span id="market-status">LIVE</span>
+    </div>
+    
+    <div class="coin-row" id="coin-BTC">
+        <div class="coin-info">
+            <span class="coin-name">BTC</span>
+            <span class="coin-price" id="price-BTC">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-BTC"></div>
+    </div>
+
+    <div class="coin-row" id="coin-ETH">
+        <div class="coin-info">
+            <span class="coin-name">ETH</span>
+            <span class="coin-price" id="price-ETH">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-ETH"></div>
+    </div>
+
+    <div class="coin-row" id="coin-SOL">
+        <div class="coin-info">
+            <span class="coin-name">SOL</span>
+            <span class="coin-price" id="price-SOL">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-SOL"></div>
+    </div>
+
+    <div class="coin-row" id="coin-BNB">
+        <div class="coin-info">
+            <span class="coin-name">BNB</span>
+            <span class="coin-price" id="price-BNB">Loading...</span>
+        </div>
+        <div class="mini-graph" id="graph-BNB"></div>
+    </div>
+</div>
+
+<div class="window icq-main" id="main-win">
+    <div class="title-bar">
+        <span>🌼 Global Chat -<span id="uin-display" style="display:inline-block; max-width:100px; overflow:hidden; text-overflow:ellipsis; vertical-align:bottom;"></span></span>
+        <button onclick="toggleWindow('main-win')">X</button>
+    </div>
+    
+    <div style="background: #c0c0c0; border-bottom: 2px inset #fff; padding: 3px 10px; display: flex; justify-content: space-between; align-items: center; font-size: 11px;">
+        <div id="network-status">
+            <span style="color: #008000;">●</span> 
+            NETWORK: <b id="total-online-count">0</b> NODES ONLINE
+        </div>
+        <div style="color: #444; font-style: italic;">PUK-PROTOCOL v3.1</div>
+    </div>
+    <div style="background: #ffffe1; padding: 3px 10px; border-bottom: 1px solid #ccc;" id="game-status">พิมพ์ "start game" เพื่อทายเลข 1-50 / กด F11 เพื่อแสดง UI เต็ม</div>
+    <div class="content-area">
+        <div id="chat-display"></div>
+        <div class="sidebar">
+            <div class="list-header">ONLINE PEOPLE</div>
+            <div class="user-list-box" id="icq-user-list"></div>
+            <div class="list-header">TOP SCORES</div>
+            <div class="score-box" id="score-list"></div>
+        </div>
+    </div>
+<div style="padding:8px; border-top:1px solid #888; display:flex; gap:5px; background:var(--icq-gray); position:relative;">
+    <div class="emoji-container" id="emoji-popup">
+        <div class="emoji-btn" onclick="addEmoji('😊')">😊</div>
+        <div class="emoji-btn" onclick="addEmoji('😂')">😂</div>
+        <div class="emoji-btn" onclick="addEmoji('🔥')">🔥</div>
+        <div class="emoji-btn" onclick="addEmoji('🚀')">🚀</div>
+        <div class="emoji-btn" onclick="addEmoji('💎')">💎</div>
+        <div class="emoji-btn" onclick="addEmoji('⭐')">⭐</div>
+        <div class="emoji-btn" onclick="addEmoji('💻')">💻</div>
+        <div class="emoji-btn" onclick="addEmoji('📈')">📈</div>
+        <div class="emoji-btn" onclick="addEmoji('🤖')">🤖</div>
+        <div class="emoji-btn" onclick="addEmoji('💬')">💬</div>
+        <div class="emoji-btn" onclick="addEmoji('🎮')">🎮</div>
+        <div class="emoji-btn" onclick="addEmoji('🍺')">🍺</div>
+    </div>
+
+    <input id="msg-input" style="flex:1; padding:5px; border:2px inset #fff;" placeholder="Type message..." onkeypress="if(event.keyCode==13) sendMsg()">
+    
+    <button class="btn-win" onclick="toggleEmoji()" title="Choose Emoji">😊</button>
+    <button class="btn-win" onclick="sendMsg()">Send</button>
+</div>
+</div>
+<div class="window pm-window" id="pm-win">
+    <div class="title-bar"><span id="pm-title">Private Chat</span><button onclick="closePM()">X</button></div>
+    <div id="pm-chat-box" style="height:200px; background:white; margin:5px; overflow-y:auto; padding:8px; border:2px inset #fff;"></div>
+    <div style="padding:5px; display:flex; gap:2px;">
+        <input id="pm-input" style="flex:1;" onkeypress="if(event.keyCode==13) sendPM()">
+        <button class="btn-win" onclick="sendPM()">Send</button>
+    </div>
+</div>
+
+<div class="window" id="snake-win" style="width:320px; top:150px; left:200px; display:none; z-index:4500;">
+    <div class="title-bar">
+        <span>Snake 2026 Professional</span>
+        <button onclick="toggleWindow('snake-win'); stopSnake();">X</button>
+    </div>
+    <div style="padding:10px; background:var(--icq-gray); text-align:center;">
+        <div style="background:#000; border:2px inset #fff; padding:2px; display:inline-block;">
+            <canvas id="snakeCanvas" width="280" height="280" style="display:block;"></canvas>
+        </div>
+        
+        <div style="display:flex; flex-direction:column; gap:5px; margin-top:10px; font-weight:bold;">
+            <div style="display:flex; justify-content:space-between; background:#fff; padding:5px; border:2px inset #fff;">
+                <span>SCORE: <span id="snake-score" style="color:blue;">0</span></span>
+                <span>HI-SCORE: <span id="snake-hi-score" style="color:red;">0</span></span>
+            </div>
+            
+            <div style="display:flex; gap:5px;">
+                <button class="btn-win" style="flex:1;" onclick="startSnake()">New Game</button>
+                <button class="btn-win" style="flex:1;" onclick="toggleSnakeControls()">🎮 Controls</button>
+            </div>
+            
+            <button id="snake-share-btn" class="btn-win" style="display:none; width:100%; margin-top:2px;" onclick="shareSnakeScore()">Share Score to Chat 📢</button>
+        </div>
+
+        <div id="snake-mobile-controls" style="display: none; grid-template-columns: repeat(3, 1fr); gap: 5px; margin-top: 15px; width: 140px; margin-left: auto; margin-right: auto;">
+            <div></div><button class="btn-win ctrl-btn" onclick="handleMove('up')">▲</button><div></div>
+            <button class="btn-win ctrl-btn" onclick="handleMove('left')">◀</button>
+            <button class="btn-win ctrl-btn" onclick="handleMove('down')">▼</button>
+            <button class="btn-win ctrl-btn" onclick="handleMove('right')">▶</button>
+        </div>
+    </div>
+</div>
+
+<div class="window" id="mine-win" style="width:210px; top:120px; left:120px; display:none; z-index:5000;">
+    <div class="title-bar">
+        <span>Minesweeper</span>
+        <button onclick="toggleWindow('mine-win')">X</button>
+    </div>
+    <div style="padding:10px; background:var(--icq-gray); text-align:center;">
+        <div id="mine-mobile-mode" style="margin-bottom:10px; display:none;">
+            <button id="mode-dig" class="btn-win active" onclick="setMineMode('dig')" style="width:45%;">⛏️ Dig</button>
+            <button id="mode-flag" class="btn-win" onclick="setMineMode('flag')" style="width:45%;">🚩 Flag</button>
+        </div>
+
+        <div id="mine-board" style="display:grid; grid-template-columns:repeat(10, 18px); gap:1px; background:#808080; border:2px inset #fff; padding:2px; margin:0 auto;"></div>
+        <button class="btn-win" style="margin-top:10px; width:100%; font-weight:bold;" onclick="initMines()">New Game</button>
+    </div>
+</div>
+
+
+<div class="window" id="siamsee-win" style="width:320px; top:100px; left:100px; display:none; z-index:4600;">
+    <div class="title-bar">
+        <span>E-Siamsee v1.2 - PUK-PROTOCOL Edition</span>
+        <button onclick="toggleWindow('siamsee-win')">X</button>
+    </div>
+    <div style="padding:15px; background:#f4f4f4; text-align:center;">
+        <div id="siamsee-container" style="margin-bottom:10px;">
+            <img id="siamsee-img" src="https://win98icons.alexmeub.com/icons/png/world-3.png" width="50" style="transition: transform 0.1s;">
+            <p id="siamsee-status" style="font-weight:bold; color:var(--win-blue); margin:10px 0;">ตั้งจิตอธิษฐานแล้วกดเขย่า</p>
+        </div>
+        
+        <div id="result-box" style="display:none; background:#ffffe1; border:2px inset #fff; padding:12px; font-size:12px; text-align:left; box-shadow: 2px 2px 5px rgba(0,0,0,0.2);">
+            <div style="display:flex; justify-content:space-between; border-bottom:1px solid #d4d0c8; margin-bottom:8px; padding-bottom:4px;">
+                <b id="result-num" style="color:red; font-size:14px;"></b>
+                <span style="color:#666; font-size:10px;">PUK-OS 2026</span>
+            </div>
+            <div id="result-text" style="line-height:1.5; margin-bottom:10px; min-height:60px;"></div>
+            
+            <div style="background:#fff3cd; border:1px dashed #e6db55; padding:5px; display:flex; justify-content:space-around; align-items:center;">
+                <div style="text-align:center;">
+                    <div style="font-size:9px; color:#856404;">เลข 3 ตัว</div>
+                    <b id="result-l3" style="font-size:16px; color:#856404; letter-spacing:2px;"></b>
+                </div>
+                <div style="width:1px; height:20px; background:#e6db55;"></div>
+                <div style="text-align:center;">
+                    <div style="font-size:9px; color:#856404;">เลข 2 ตัว</div>
+                    <b id="result-l2" style="font-size:16px; color:#856404; letter-spacing:2px;"></b>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div style="padding:10px; background:var(--icq-gray); display:flex; gap:5px; justify-content:center; border-top:1px solid #808080;">
+        <button id="shake-btn" class="btn-win" onclick="shakeSiamsee()" style="flex:1; font-weight:bold;">เขย่า</button>
+        <button id="share-btn" class="btn-win" onclick="shareSiamsee()" style="display:none;">ส่งลงแชท</button>
+        <button class="btn-win" onclick="resetSiamsee()">เริ่มใหม่</button>
+    </div>
+</div>
+
+<div class="window" id="privacy-win" style="width:400px; top:120px; left:350px; display:none; z-index:3500;">
+    <div class="title-bar">
+        <span>Privacy Policy & DPO Info</span>
+        <button onclick="toggleWindow('privacy-win')">X</button>
+    </div>
+<div style="padding:15px; background:white; overflow-y:auto; height:250px; font-size:11px;">
+    <h3 style="margin-top:0; color:var(--win-blue);">ความปลอดภัยและความเป็นส่วนตัว</h3>
+    <p><b>1. ระบบไร้ตัวตน (Anonymity):</b> เราไม่มีการเก็บข้อมูลชื่อ เบอร์โทร หรืออีเมล ทุกการเชื่อมต่อจะได้รับ UIN แบบสุ่มใหม่เสมอ</p>
+    <p><b>2. ข้อมูลที่จัดเก็บ:</b> ระบบจะจดจำเพียงคะแนนการเล่นเกม (Score) ที่ผูกกับ UIN ชั่วคราวของคุณ เพื่อใช้จัดอันดับในเซสชันปัจจุบันเท่านั้น</p>
+    <p><b>3. การทำลายข้อมูล:</b> เมื่อท่านทำการ Refresh หรือปิดเบราว์เซอร์ ตัวตนเดิม (UIN) จะถูกทำลายทิ้งทันที และไม่สามารถกู้คืนหรือเชื่อมโยงกลับมาได้</p>
+    <p><b>4."Ephemeral Identity" หรือ "ตัวตนชั่วคราว" UIN ไม่ใช่รอยนิ้วมือที่ถาวร แต่เป็นเพียงป้ายชื่อชั่วคราวในการเข้าใช้งานแต่ละครั้ง</p>
+    <hr>
+    <b>สถานะเครือข่าย:</b> <span style="color:green;">เข้ารหัสแบบ Node-to-Node</span><br>
+    <b>Data Protection Officer (DPO):</b><br>
+    Name: GEOMANss Admin Team (Anonymous Expert)<br>
+    Email: way2us@hotmail.com
+</div>
+    <div style="padding:10px; text-align:right; background:var(--icq-gray);">
+        <button class="btn-win" onclick="toggleWindow('privacy-win')">Close</button>
+    </div>
+</div>
+
+
+<div class="window" id="sponsor-win" style="width:350px; top:120px; left:150px; display:none; z-index:4000;">
+    <div class="title-bar">
+        <span>Sponsor Viewer</span>
+        <button onclick="toggleWindow('sponsor-win')">X</button>
+    </div>
+    <div style="padding:10px; background:var(--icq-gray); text-align:center;">
+        <div style="background:white; border:2px inset #fff; padding:5px; margin-bottom:10px;">
+            <img src="/static/img/b01.jpg" style="width:100%; display:block; border:1px solid #888;">
+        </div>
+        
+        <div style="background:#ffffe1; border:1px inset #888; padding:8px; font-size:11px; text-align:left; margin-bottom:10px;">
+            <b style="color:var(--win-blue);">รายละเอียดสปอนเซอร์:</b><br>
+            สนับสนุนโดยพาร์ทเนอร์อย่างเป็นทางการของ PUK-PROTOCOL
+        </div>
+
+        <div style="display:flex; gap:5px; justify-content:center;">
+            <a href="https://www.binance.com/referral/earn-together/refer2earn-usdc/claim?hl=en&ref=GRO_28502_YGYY0" target="_blank" style="text-decoration:none;">
+                <button class="btn-win" style="font-weight:bold; color:red; width:120px;">เยี่ยมชมเว็บไซต์</button>
+            </a>
+            <button class="btn-win" onclick="toggleWindow('sponsor-win')" style="width:80px;">ปิด</button>
+        </div>
+        
+        <div style="margin-top:10px; font-size:10px; color:#666; border-top:1px solid #888; padding-top:5px;">
+            Contact: Way2us@hotmail.com
+        </div>
+    </div>
+</div>
+
+<div class="window" id="notepad-win" style="width:400px; height:300px; top:150px; left:450px; display:none;">
+    <div class="title-bar"><span>Notepad</span><button onclick="toggleWindow('notepad-win')">X</button></div>
+    <textarea style="flex:1; margin:5px; border:2px inset #fff; resize:none; padding:10px; font-family:monospace;"></textarea>
+</div>
+
+
+<div class="window" id="about-win" style="width:450px; top:100px; left:300px; display:none; z-index:3000;">
+    <div class="title-bar">
+        <span>System Information - PUCHAIN OS 2026</span>
+        <button onclick="toggleWindow('about-win')">X</button>
+    </div>
+    <div style="padding:15px; background:white; overflow-y:auto; flex:1; font-family: 'Courier New', monospace; font-size:12px;">
+        <div style="text-align:center; margin-bottom:15px;">
+            <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="50"><br>
+            <b style="font-size:16px;">PUCHAIN OS v31.3</b><br>
+            <span>Global Anonymous Node Network</span>
+        </div>
+        
+        <fieldset style="border:1px solid #808080; padding:10px; margin-bottom:10px;">
+            <legend>Kernel Details</legend>
+            • <b>Core:</b> Python 3.10 / Flask-SocketIO<br>
+            • <b>Runtime:</b> Eventlet Monkey Patching<br>
+            • <b>Database:</b> SQLite3 (chat_system.db)<br>
+            • <b>Network:</b> Real-time WebSocket (Socket.io)
+        </fieldset>
+
+        <fieldset style="border:1px solid #808080; padding:10px;">
+            <legend>Program Modules</legend>
+            • <b>Pukchain Hub:</b> Blockchain core integration.<br>
+            • <b>Titan Bot Engine:</b> Quantitative trading logic.<br>
+            • <b>Anonymous Chat:</b> UIN-based privacy system.<br>
+            • <b>Global Game:</b> Multi-room number guessing.
+        </fieldset>
+
+        <p style="margin-top:15px; font-size:10px; color:#666;">
+            Registered to: <b>GEOMANss (Administrator)</b><br>
+            System Status: <span style="color:green; font-weight:bold;">OPERATIONAL</span>
+        </p>
+    </div>
+    <div style="padding:10px; background:var(--icq-gray); text-align:right; border-top:1px solid #888;">
+        <button class="btn-win" onclick="toggleWindow('about-win')" style="width:80px;">OK</button>
+    </div>
+</div>
+<div class="taskbar">
+    <div class="start-btn" id="start-btn" onclick="toggleStart(event)">
+        <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="16"> Start
+    </div>
+    <!-- นาฬิกาที่แก้ไขแล้ว -->
+<div id="clock" 
+     style="margin-left:auto; border:2px inset #fff; padding:2px 10px; 
+            font-weight:bold; background:#eee; min-width:75px; text-align:center;
+            font-family: 'Courier New', monospace; letter-spacing: 1px;">
+    00:00:00
+</div>
+</div>
+
+
+
+<audio id="uhoh" src="https://www.soundboard.com/handler/DownLoadTrack.ashx?cliptoken=6697486f-669f-431a-9642-1e96a79857d4"></audio>
+<script>
+const socket = io();
+// ✅ ใช้ตัวแปร room_id ที่ Flask ส่งผ่าน render_template มาให้
+const currentRoom = "{{ room_id }}"; 
+const myUIN = "UIN_" + Math.floor(Math.random()*899999 + 100000);
+    
+// --- เปลี่ยนตรงนี้ ---
+    let gameState = { active: false, target: 0, starter: null };
+    let currentPM_SID = null;
+    //
+// เชื่อมต่อ
+socket.emit("join_room", { room: currentRoom, user: myUIN });
+
+let lastUserCount = 0; // ตัวแปรเก็บจำนวนคนล่าสุด (วางไว้ข้างนอก socket.on)
+
+socket.on("update_people", (data) => {
+    const icqList = document.getElementById('icq-user-list');
+    const startList = document.getElementById('start-user-list');
+    const chat = document.getElementById('chat-display');
+    const onlineCountDisplay = document.getElementById('total-online-count');
+    const scoreBox = document.getElementById('score-list'); // ดึงส่วนแสดงคะแนน
+    
+    // ตรวจสอบโครงสร้างข้อมูลที่ส่งมาจาก Server
+    const onlineUsers = data.users || {};
+    const scores = data.scores || {}; // รับข้อมูลคะแนนจาก Database
+    const currentUserCount = Object.keys(onlineUsers).length;
+
+    // --- 1. อัปเดตตารางคะแนน (Top Scores) ---
+    if (scoreBox) {
+        // นำคะแนนมาเรียงลำดับจากมากไปน้อย (Sort)
+        const sortedScores = Object.entries(scores).sort((a, b) => b[1] - a[1]);
+        
+        scoreBox.innerHTML = sortedScores.map(([name, score]) => `
+            <div style="padding:4px 8px; font-size:11px; border-bottom:1px solid #eee; display:flex; justify-content:space-between; align-items:center;">
+                <span style="color:#333;">👤 ${name}</span>
+                <b style="color:var(--win-blue); background:#e0e0e0; padding:0 4px; border-radius:2px;">${score}</b>
+            </div>
+        `).join('');
+
+        if (sortedScores.length === 0) {
+            scoreBox.innerHTML = '<div style="padding:10px; color:#999; text-align:center;">No scores yet</div>';
+        }
+    }
+
+    // --- 2. อัปเดตตัวเลขจำนวนคนออนไลน์ที่ส่วนบน ---
+    if (onlineCountDisplay) {
+        onlineCountDisplay.innerText = currentUserCount;
+        onlineCountDisplay.style.color = '#ff0000';
+        setTimeout(() => { onlineCountDisplay.style.color = '#000'; }, 500);
+    }
+
+    // --- 3. ระบบ Welcome Message ---
+    if (currentUserCount > lastUserCount && lastUserCount !== 0) {
+        const welcomeMsg = `<div style="color: #008000; font-size: 11px; margin: 5px 0; border-top: 1px dashed #ccc; padding-top: 3px; font-family: Tahoma;">
+            *** [SYSTEM] New node detected! A stranger has joined the network ***
+        </div>`;
+        chat.innerHTML += welcomeMsg;
+        chat.scrollTop = chat.scrollHeight;
+        document.getElementById('uhoh').play();
+    }
+    lastUserCount = currentUserCount;
+
+    // --- 4. อัปเดตรายชื่อคนออนไลน์ ---
+    icqList.innerHTML = ""; 
+    if(startList) startList.innerHTML = "";
+    Object.entries(onlineUsers).forEach(([sid, name]) => {
+        const isMe = (sid === socket.id || name === myUIN);
+        const userHTML = `
+            <div class="user-link" onclick="openPM('${name}', '${sid}')">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="12" style="filter: ${isMe ? 'hue-rotate(90deg)' : 'none'}">
+                <span style="${isMe ? 'font-weight: bold; color: var(--win-blue);' : ''}">${name} ${isMe ? '(Me)' : ''}</span>
+            </div>`;
+        icqList.innerHTML += userHTML;
+        
+        if(!isMe && startList) {
+            startList.innerHTML += `<div class="menu-item" onclick="openPM('${name}', '${sid}')">${name}</div>`;
+        }
+    });
+});
+    // แก้ไขฟังก์ชันส่งข้อความให้ตรวจเรื่องเกมและคะแนน
+// ฟังก์ชันส่งข้อความห้องแชทหลัก
+function sendMsg() {
+    const input = document.getElementById('msg-input');
+    const val = input.value.trim();
+    if (!val) return;
+
+    socket.emit("chat", { room: currentRoom, user: myUIN, msg: val });
+    
+    input.value = ""; 
+    input.focus();
+}
+        
+
+    // ฟังก์ชันส่งข้อความส่วนตัว (PM)
+    function sendPM() {
+        const input = document.getElementById('pm-input');
+        const msg = input.value.trim();
+        
+        if(!msg || !currentPM_SID) return;
+
+        socket.emit("private_chat", { target_sid: currentPM_SID, user: myUIN, msg: msg });
+        document.getElementById('pm-chat-box').innerHTML += `<div><b style="color:green">Me:</b> ${msg}</div>`;
+        
+        // เคลียร์ข้อความเดิมในช่อง PM
+        input.value = ""; 
+        input.focus();
+    }
+socket.on("chat", (data) => {
+    const chat = document.getElementById('chat-display');
+    const isMe = data.user === myUIN;
+    const isBot = data.user.includes("BOT_Node"); // เช็คว่าเป็นบอทหรือไม่
+    const time = new Date().toLocaleTimeString([], {hour: '2-digit', minute:'2-digit', hour12: false});
+    
+    // กำหนดสีชื่อ: ระบบ=แดง, บอท=ส้ม, เรา=น้ำเงิน, คนอื่น=เขียว
+    let idColor = "#008000"; // default เขียว
+    if (data.user === "SYSTEM") idColor = "#ff0000";
+    else if (isBot) idColor = "#ff8c00";
+    else if (isMe) idColor = "#000080";
+
+    const msgHTML = data.user === "SYSTEM" 
+        ? `<div style="color:red; text-align:center; font-size:11px; border-bottom:1px dashed #ffcccc; padding:5px 0;">[SYSTEM: ${data.msg}]</div>`
+        : `<div style="margin-bottom:5px;">
+            <span style="color:#888; font-size:10px;">[${time}]</span> 
+            <b style="color:${idColor}; cursor:pointer; ${isBot ? 'font-style:italic;' : ''}" 
+               onclick="openPM('${data.user}', '${data.sid}')">${data.user}</b>: 
+            <span style="color:#000;">${data.msg}</span>
+           </div>`;
+
+    chat.insertAdjacentHTML('beforeend', msgHTML);
+    
+    // เลื่อนลงล่างสุด (ใช้ setTimeout เพื่อให้ Browser วาดข้อความยาวๆ เสร็จก่อน)
+    setTimeout(() => {
+        chat.scrollTop = chat.scrollHeight;
+    }, 50);
+
+    if(!isMe) {
+        document.getElementById('uhoh')?.play().catch(()=>{});
+    }
+});
+
+    function updateScoreDisplay() {
+        const box = document.getElementById('score-list');
+        box.innerHTML = Object.entries(scores)
+            .sort((a,b) => b[1] - a[1])
+            .map(([name, score]) => `<div style="padding:2px 5px; border-bottom:1px solid #eee;">🏆 ${name}: <b>${score}</b></div>`)
+            .join('');
+    }
+
+    function openPM(name, sid) {
+        if(sid === socket.id) return;
+        currentPM_SID = sid;
+        document.getElementById('pm-title').innerText = "Chat with " + name;
+        document.getElementById('pm-win').style.display = 'flex';
+    }
+
+
+    socket.on("private_chat", (data) => {
+        openPM(data.user, data.sender_sid);
+        document.getElementById('pm-chat-box').innerHTML += `<div><b style="color:blue">${data.user}:</b> ${data.msg}</div>`;
+        document.getElementById('uhoh').play();
+    });
+
+// ============== GUI Utils - Win95 Style ==============
+function toggleStart(e) {
+    e.stopPropagation();
+    const btn = document.getElementById('start-btn');
+    const menu = document.getElementById('start-menu');
+    
+    if (menu.style.display === 'flex') {
+        menu.style.display = 'none';
+        btn.classList.remove('active');
+    } else {
+        menu.style.display = 'flex';
+        btn.classList.add('active');
+    }
+}
+
+function toggleWindow(id) {
+    const w = document.getElementById(id);
+    w.style.display = (w.style.display === 'none' || w.style.display === '') ? 'flex' : 'none';
+}
+
+function closePM() {
+    document.getElementById('pm-win').style.display = 'none';
+}
+
+function openApp(n, u) {
+    window.open(u, n, "width=1000,height=700");
+}
+
+function changeWallpaper() {
+    document.body.style.backgroundImage = `url('https://picsum.photos/1920/1080?sig=${Math.random()}')`;
+}
+
+// ปิด Start Menu เมื่อคลิกที่อื่น (ยกเว้นคลิกที่ตัวเมนูเองหรือปุ่ม Start)
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('start-menu');
+    const btn = document.getElementById('start-btn');
+    
+    // ตรวจสอบว่าจุดที่คลิก ไม่ใช่ปุ่ม Start และ ไม่ได้อยู่ในตัว Start Menu
+    if (!btn.contains(e.target) && !menu.contains(e.target)) {
+        if (menu.style.display === 'flex') {
+            menu.style.display = 'none';
+            btn.classList.remove('active');
+        }
+    }
+});
+
+// Draggable Windows (เหมือนเดิม)
+document.querySelectorAll('.window').forEach(win => {
+    const title = win.querySelector(".title-bar");
+    if (title) {
+        let isDragging = false;
+        let offset = { x: 0, y: 0 };
+
+        const startDragging = (e) => {
+            // ถ้าหน้าจอกว้างน้อยกว่า 600px ไม่ต้องลาก (ให้มัน Fix เต็มจอไปเลย)
+            if (window.innerWidth < 600) return; 
+
+            isDragging = true;
+            const clientX = e.type === 'touchstart' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchstart' ? e.touches[0].clientY : e.clientY;
+            
+            offset.x = win.offsetLeft - clientX;
+            offset.y = win.offsetTop - clientY;
+        };
+
+        const dragging = (e) => {
+            if (!isDragging) return;
+            const clientX = e.type === 'touchmove' ? e.touches[0].clientX : e.clientX;
+            const clientY = e.type === 'touchmove' ? e.touches[0].clientY : e.clientY;
+
+            win.style.left = (clientX + offset.x) + "px";
+            win.style.top = (clientY + offset.y) + "px";
+        };
+
+        const stopDragging = () => { isDragging = false; };
+
+        // รองรับทั้งเมาส์และนิ้วมือ
+        title.addEventListener('mousedown', startDragging);
+        title.addEventListener('touchstart', startDragging);
+        document.addEventListener('mousemove', dragging);
+        document.addEventListener('touchmove', dragging);
+        document.addEventListener('mouseup', stopDragging);
+        document.addEventListener('touchend', stopDragging);
+    }
+});
+    // Crypto Tracking Logic
+    const coins = ['BTCUSDT', 'ETHUSDT', 'SOLUSDT', 'BNBUSDT'];
+    const priceElements = {
+        'BTCUSDT': document.getElementById('price-BTC'),
+        'ETHUSDT': document.getElementById('price-ETH'),
+        'SOLUSDT': document.getElementById('price-SOL'),
+        'BNBUSDT': document.getElementById('price-BNB')
+    };
+    let lastPrices = {};
+
+    async function updateCryptoPrices() {
+        try {
+            const response = await fetch('https://api.binance.com/api/v3/ticker/price?symbols=' + JSON.stringify(coins));
+            const data = await response.json();
+            
+            data.forEach(item => {
+                const symbol = item.symbol;
+                const price = parseFloat(item.price).toLocaleString(undefined, { minimumFractionDigits: symbol === 'BTCUSDT' ? 1 : 2 });
+                const el = priceElements[symbol];
+                
+                // เปรียบเทียบราคาเพื่อเปลี่ยนสี
+                if (lastPrices[symbol]) {
+                    if (parseFloat(item.price) > lastPrices[symbol]) {
+                        el.className = 'coin-price price-up';
+                    } else if (parseFloat(item.price) < lastPrices[symbol]) {
+                        el.className = 'coin-price price-down';
+                    }
+                }
+                
+                el.innerText = '$' + price;
+                lastPrices[symbol] = parseFloat(item.price);
+                
+                // อัปเดต Mini Graph สุ่มจำลองความเคลื่อนไหว
+                updateMiniGraph(symbol.split('USDT')[0]);
+            });
+        } catch (err) {
+            console.error("Crypto API Error:", err);
+        }
+    }
+
+    function updateMiniGraph(coinId) {
+        const graph = document.getElementById('graph-' + coinId);
+        const bar = document.createElement('div');
+        bar.className = 'graph-bar';
+        const height = Math.floor(Math.random() * 20) + 5;
+        bar.style.height = height + 'px';
+        
+        if (graph.children.length > 30) {
+            graph.removeChild(graph.firstChild);
+        }
+        graph.appendChild(bar);
+    }
+
+    // เริ่มอัปเดตทุกๆ 2 วินาที
+    setInterval(updateCryptoPrices, 2000);
+    updateCryptoPrices();
+// ==================== นาฬิกา Taskbar (เดินจริง) ====================
+// ==================== นาฬิกา Taskbar (เดินจริง) ====================
+function updateClock() {
+    const clock = document.getElementById('clock');
+    if (!clock) return; // ป้องกัน Error ถ้าหา Element ไม่เจอ
+
+    const now = new Date();
+    const hours = String(now.getHours()).padStart(2, '0');
+    const minutes = String(now.getMinutes()).padStart(2, '0');
+    
+    // แสดงผลแบบ HH:mm
+    clock.innerText = `${hours}:${minutes}`;
+}
+
+// เรียกใช้งานทันทีเมื่อโหลดสคริปต์
+updateClock();
+
+// ตั้งให้ทำงานทุกๆ 1 วินาที
+setInterval(updateClock, 1000);
+
+
+
+
+// ฟังก์ชันสำหรับ เปิด/ปิด หน้าต่าง Emoji
+function toggleEmoji() {
+    const picker = document.getElementById('emoji-popup');
+    if (picker) {
+        picker.style.display = (picker.style.display === 'grid') ? 'none' : 'grid';
+    }
+}
+
+// ฟังก์ชันสำหรับเลือก Emoji ใส่ใน Input
+function addEmoji(emoji) {
+    const input = document.getElementById('msg-input');
+    if (input) {
+        input.value += emoji;
+        input.focus();
+    }
+    toggleEmoji(); // แก้จาก ____toggleEmoji เป็น toggleEmoji เฉยๆ ตามชื่อข้างบน
+}
+
+// ปิด Emoji Popup เมื่อคลิกที่อื่นในหน้าต่างแชท
+document.getElementById('chat-display').onclick = () => {
+    document.getElementById('emoji-popup').style.display = 'none';
+};
+
+</script>
+
+
+
+<div id="cookie-banner" class="window" style="position:fixed; bottom:40px; right:10px; width:300px; z-index:9999; display:none;">
+    <div class="title-bar"><span>System Message</span></div>
+    <div style="padding:10px; display:flex; gap:10px; align-items:center; background:white;">
+        <img src="https://win98icons.alexmeub.com/icons/png/msg_information-2.png" width="32">
+        <div style="font-size:11px;">
+            This node uses cookies to enhance your OS experience.
+        </div>
+    </div>
+    <div style="padding:10px; text-align:right; background:var(--icq-gray);">
+        <button class="btn-win" onclick="acceptCookies()">I Accept</button>
+    </div>
+</div>
+
+<script>
+function acceptCookies() {
+    localStorage.setItem('puk_cookies_accepted', 'true');
+    document.getElementById('cookie-banner').style.display = 'none';
+}
+
+// ตรวจสอบว่าเคยตอบรับหรือยัง
+window.onload = function() {
+    if (!localStorage.getItem('puk_cookies_accepted')) {
+        document.getElementById('cookie-banner').style.display = 'block';
+    }
+    // อย่าลืมเรียกฟังก์ชันเดิมที่คุณมีอยู่ด้วย เช่น updateClock()
+    if(typeof updateClock === 'function') setInterval(updateClock, 1000);
+};
+
+
+function initMines() {
+    const board = document.getElementById('mine-board');
+    if (!board) return;
+    
+    board.innerHTML = '';
+    const size = 10;
+    const cells = [];
+    
+    // 1. สร้างโครงสร้างข้อมูล
+    for (let i = 0; i < size * size; i++) {
+        const cell = document.createElement('div');
+        cell.style.cssText = "width:18px; height:18px; background:#c0c0c0; border:2px solid #fff; border-right-color:#808080; border-bottom-color:#808080; cursor:pointer; display:flex; align-items:center; justify-content:center; font-size:11px; font-weight:bold; user-select:none;";
+        
+        const isMine = Math.random() < 0.15;
+        cells.push({
+            element: cell,
+            isMine: isMine,
+            revealed: false,
+            flagged: false,
+            index: i
+        });
+
+        // --- ระบบคลิกขวาเพื่อวางธง ---
+        cell.oncontextmenu = function(e) {
+            e.preventDefault();
+            const data = cells[i];
+            if (data.revealed) return;
+            
+            data.flagged = !data.flagged;
+            this.innerHTML = data.flagged ? '🚩' : '';
+            this.style.color = data.flagged ? 'red' : '';
+        };
+
+        // --- ระบบคลิกซ้ายเพื่อเปิด ---
+        cell.onclick = function() {
+            revealCell(i);
+        };
+
+        board.appendChild(cell);
+    }
+
+    // 2. ฟังก์ชันเปิดช่อง
+    function revealCell(idx) {
+        const data = cells[idx];
+        if (data.revealed || data.flagged) return;
+
+        data.revealed = true;
+        const el = data.element;
+        el.style.background = '#e0e0e0';
+        el.style.border = '1px solid #888';
+
+        if (data.isMine) {
+            el.innerHTML = '💣';
+            el.style.background = 'red';
+            setTimeout(() => { alert('BOOM! Game Over 💥'); initMines(); }, 100);
+            return;
+        }
+
+        // คำนวณระเบิดรอบข้าง
+        const mineCount = countAdjacentMines(idx);
+        if (mineCount > 0) {
+            el.innerHTML = mineCount;
+            el.style.color = getNumberColor(mineCount);
+        } else {
+            // ถ้าเป็นพื้นที่ว่าง (0) ให้เปิดช่องรอบข้างอัตโนมัติ
+            const neighbors = getNeighbors(idx);
+            neighbors.forEach(nIdx => revealCell(nIdx));
+        }
+    }
+
+    // 3. ฟังก์ชันช่วยคำนวณ
+    function getNeighbors(idx) {
+        const neighbors = [];
+        const r = Math.floor(idx / size);
+        const c = idx % size;
+
+        for (let i = -1; i <= 1; i++) {
+            for (let j = -1; j <= 1; j++) {
+                if (i === 0 && j === 0) continue;
+                const nr = r + i, nc = c + j;
+                if (nr >= 0 && nr < size && nc >= 0 && nc < size) {
+                    neighbors.push(nr * size + nc);
+                }
+            }
+        }
+        return neighbors;
+    }
+
+    function countAdjacentMines(idx) {
+        return getNeighbors(idx).filter(nIdx => cells[nIdx].isMine).length;
+    }
+
+    function getNumberColor(num) {
+        const colors = ['', 'blue', 'green', 'red', 'darkblue', 'brown', 'cyan', 'black', 'gray'];
+        return colors[num] || 'black';
+    }
+}
+
+
+let snakeInterval;
+const canvas = document.getElementById("snakeCanvas");
+const ctx = canvas.getContext("2d");
+const grid = 20;
+let snake, food, dx, dy, score;
+
+function initSnake() {
+    snake = [{x: 140, y: 140}, {x: 120, y: 140}, {x: 100, y: 140}];
+    dx = grid; dy = 0;
+    score = 0;
+    document.getElementById('snake-score').innerText = score;
+    createFood();
+}
+
+function createFood() {
+    food = {
+        x: Math.floor(Math.random() * (canvas.width / grid)) * grid,
+        y: Math.floor(Math.random() * (canvas.height / grid)) * grid
+    };
+}
+
+function drawSnake() {
+    ctx.fillStyle = "#000"; ctx.fillRect(0, 0, canvas.width, canvas.height);
+    
+    // วาดอาหาร
+    ctx.fillStyle = "#ff0000";
+    ctx.fillRect(food.x, food.y, grid-2, grid-2);
+
+    // วาดตัวงู
+    snake.forEach((part, index) => {
+        ctx.fillStyle = index === 0 ? "#33cc33" : "#006600"; // หัวสีเขียวสว่าง ตัวสีเขียวเข้ม
+        ctx.strokeStyle = "#fff";
+        ctx.fillRect(part.x, part.y, grid-2, grid-2);
+    });
+}
+
+function moveSnake() {
+    const head = {x: snake[0].x + dx, y: snake[0].y + dy};
+    
+    // ทะลุขอบ
+    if (head.x < 0) head.x = canvas.width - grid;
+    if (head.x >= canvas.width) head.x = 0;
+    if (head.y < 0) head.y = canvas.height - grid;
+    if (head.y >= canvas.height) head.y = 0;
+
+    snake.unshift(head);
+    // ตัวอย่างในฟังก์ชันวาด/เคลื่อนที่ของงู
+    if (head.x === food.x && head.y === food.y) {
+        score += 10;
+        updateSnakeScore(score); // เรียกใช้ฟังก์ชันที่เราสร้างใหม่
+        generateFood();
+    } else {
+        snake.pop();
+    }
+}
+
+function checkCollision() {
+    for (let i = 4; i < snake.length; i++) {
+        if (snake[i].x === snake[0].x && snake[i].y === snake[0].y) return true;
+    }
+    return false;
+}
+
+function startSnake() {
+    stopSnake(); // เคลียร์ interval เดิม
+    initSnake(); // รีเซ็ตตัวแปรเกม
+    
+    // 1. แสดงปุ่มควบคุมทันทีเมื่อเริ่มเกม (ถ้าเป็นมือถือ)
+    if ('ontouchstart' in window) {
+        const ctrl = document.getElementById('snake-mobile-controls');
+        if (ctrl) ctrl.style.display = 'grid';
+    }
+
+    // 2. ซ่อนปุ่มแชร์ไว้ก่อนระหว่างเล่น
+    const shareBtn = document.getElementById('snake-share-btn');
+    if (shareBtn) shareBtn.style.display = 'none';
+
+    snakeInterval = setInterval(() => {
+        if (checkCollision()) {
+            stopSnake(); // เรียกฟังก์ชันหยุดเมื่อตาย
+            return;
+        }
+        moveSnake();
+        drawSnake();
+    }, 100);
+}
+
+function stopSnake() {
+    clearInterval(snakeInterval);
+    
+    // เมื่อเกมหยุด (Game Over)
+    const currentScore = parseInt(document.getElementById('snake-score').innerText);
+    
+    // 3. แสดงปุ่มแชร์คะแนนทันทีถ้ามีคะแนนมากกว่า 0
+    const shareBtn = document.getElementById('snake-share-btn');
+    if (currentScore > 0 && shareBtn) {
+        shareBtn.style.display = 'block';
+    }
+}
+
+// ควบคุมด้วยคีย์บอร์ด
+document.addEventListener("keydown", e => {
+    if (e.key === "ArrowUp" && dy === 0) { dx = 0; dy = -grid; }
+    if (e.key === "ArrowDown" && dy === 0) { dx = 0; dy = grid; }
+    if (e.key === "ArrowLeft" && dx === 0) { dx = -grid; dy = 0; }
+    if (e.key === "ArrowRight" && dx === 0) { dx = grid; dy = 0; }
+});
+
+const siamseeData = [
+
+{ 
+n: "ใบที่ ๑",t: "เปรียบดังอาทิตย์อุทัยทอแสงส่องหล้าฟ้าดิน ดวงชะตาของท่านในกาลนี้กำลังเปิดทางสว่าง สิ่งใดที่เคยคิดอ่านวางแผนไว้แม้จะดูยากเย็นก็จักค่อย ๆ สำเร็จลุล่วงดังประสงค์ ผู้ใหญ่เมตตาให้การอุปถัมภ์ การงานมีเกณฑ์ก้าวหน้าได้รับความไว้วางใจจากผู้คน การเงินมีลาภผลเข้ามาโดยมิได้คาดหมาย บางรายอาจได้โชคลาภจากทางไกลหรือผู้ใหญ่หยิบยื่นมาให้ ความรักนั้นราบรื่นสดใส คนมีคู่จะเข้าใจกันมากขึ้น คนโสดมีเกณฑ์พบคนถูกชะตา สุขภาพแข็งแรงดี หากคิดทำการมงคลหรือลงมือทำสิ่งใหม่ถือเป็นฤกษ์งามยามดี",l3: "318",l2: "18"},
+
+{ 
+n: "ใบที่ ๒",
+t: "เปรียบดังเรือลำน้อยล่องอยู่กลางสายน้ำเชี่ยว แม้จะยังไม่ถึงฝั่งแต่ก็หาใช่คราวอับจนไม่ เพียงแต่กาลเวลานี้ควรรอบคอบและตั้งสติให้มั่น อย่าใจร้อนเร่งรีบตัดสินใจเรื่องสำคัญโดยเฉพาะการลงทุนก้อนใหญ่ เพราะยังมีเกณฑ์เสียทรัพย์หรือผิดพลาดจากความประมาท ระวังคำพูดคำจาอาจก่อให้เกิดการกระทบกระทั่งกับคนใกล้ตัวจนบานปลายเป็นเรื่องใหญ่ หากรู้จักอดกลั้นและถอยหนึ่งก้าวทุกอย่างจะผ่านพ้นไปได้ แนะนำให้หมั่นทำบุญใส่บาตรหรืออุทิศส่วนกุศลให้เจ้ากรรมนายเวร เคราะห์หนักจะค่อยเบาบางลงในไม่ช้า",
+l3: "204",
+l2: "04"
+},
+
+{ 
+n: "ใบที่ ๓",
+t: "เปรียบดั่งผู้เดินทางค้นหาของสำคัญในความมืดมิด บัดนี้เริ่มเห็นแสงสว่างปลายทาง สิ่งที่ท่านเฝ้าตามหาหรือสิ่งที่เคยสูญหายไปมีเกณฑ์ได้คืนมาในไม่ช้า คนจากแดนไกลหรือมิตรที่ไม่ได้พบกันนานจะนำข่าวดีมาสู่เรือนชาน การเงินเริ่มคล่องตัวมากขึ้น มีลาภเล็ก ๆ น้อย ๆ เข้ามาไม่ขาดสาย บางท่านอาจได้โชคจากความฝันหรือเหตุบังเอิญ การงานแม้จะเหน็ดเหนื่อยบ้างแต่ผลลัพธ์ถือว่าน่าพอใจ อย่างไรก็ตามให้ระมัดระวังเรื่องสุขภาพโดยเฉพาะระบบทางเดินหายใจ ภูมิแพ้หรือหวัดไอ ควรพักผ่อนให้เพียงพอแล้วทุกอย่างจะดีเอง",
+l3: "563",
+l2: "63"
+},
+
+{ 
+n: "ใบที่ ๔",
+t: "เปรียบดั่งไม้ใหญ่ที่แม้จะยืนหยัดมั่นคงแต่ยังมีนกกาคอยรบกวนรังควาน ช่วงเวลานี้ควรระมัดระวังผู้คนรอบข้างให้มาก มิตรบางคนที่เคยดีอาจแปรเปลี่ยนเป็นผู้ไม่หวังดีโดยไม่รู้ตัว อย่าไว้วางใจใครง่ายนักเพราะอาจนำความเดือดร้อนมาสู่ตน การงานมีอุปสรรคจากคำครหาหรือการแข่งขันที่ไม่เป็นธรรม แต่หากท่านใช้สติและความสงบเป็นเครื่องนำทาง ไม่โต้ตอบด้วยอารมณ์ เรื่องร้ายจะค่อย ๆ คลี่คลายไปเอง การเงินยังพอประคองตัวได้ แนะนำให้หลีกเลี่ยงการค้ำประกันหรือให้ใครหยิบยืมในระยะนี้",
+l3: "441",
+l2: "41"
+},
+
+{ 
+n: "ใบที่ ๕",
+t: "เปรียบดังกิ่งไม้ที่แห้งแล้งมานานบัดนี้ได้รับสายฝนโปรยปรายชะโลมเย็น บุญบารมีที่ท่านเคยสร้างสมไว้กำลังส่งผลให้ชีวิตเริ่มร่มเย็นขึ้น การงานมีโอกาสได้รับตำแหน่งหรือหน้าที่ใหม่ที่ดีขึ้น ผู้ใหญ่เห็นความสามารถและยกย่องให้ความไว้วางใจ การเงินมีโชคลาภเด่นชัด บางท่านอาจได้ทรัพย์จากทางทิศเหนือหรือจากการเดินทาง ความรักถือเป็นช่วงดี คนโสดมีเกณฑ์พบเนื้อคู่ที่พูดจาเข้าใจกันง่าย ส่วนคนมีคู่จะมีข่าวดีในครอบครัว หากตั้งใจทำสิ่งใดในช่วงนี้โอกาสสำเร็จมีสูงนัก",
+l3: "905",
+l2: "05"
+},
+
+{ 
+n: "ใบที่ ๖",
+t: "เปรียบดังปลาหลงทิศอยู่ในม่านหมอกหนาทึบ แม้จะว่ายวนอยู่ในสายน้ำแต่ยังไม่เห็นหนทางชัดเจน ดวงชะตาของท่านในระยะนี้ยังไม่เปิดกว้างนัก การทำการสิ่งใดจึงควรใช้ความรอบคอบเป็นทวีคูณ อย่าหลงเชื่อคำลวงหรือการชักชวนลงทุนที่ดูดีเกินจริง เพราะมีเกณฑ์ถูกหลอกให้เสียทรัพย์ได้ ลาภผลยังไม่ปรากฏชัดต้องรอจังหวะเวลาให้เหมาะสมก่อน การงานยังคงดำเนินไปได้แต่ต้องอดทนและทำด้วยความตั้งใจ ความรักอย่าเพิ่งเร่งร้อนเพราะอาจเกิดความเข้าใจผิดง่าย แนะนำให้หมั่นรักษาศีล ภาวนา หรือทำบุญปล่อยสัตว์น้ำ จะช่วยผ่อนหนักให้เป็นเบาและเปิดทางให้ดวงชะตาดีขึ้นในภายหน้า",
+l3: "612",
+l2: "12"
+},
+
+{ 
+n: "ใบที่ ๗",
+t: "เปรียบดังนกปีกกว้างโผบินออกหากินเหนือท้องฟ้าอันกว้างใหญ่ ดวงชะตาของท่านมีเกณฑ์ต้องเดินทางไกล ไม่ว่าจะเป็นการเดินทางเพื่อการงาน การศึกษาหรือการท่องเที่ยว การเดินทางครั้งนี้จะนำพาโอกาสใหม่ ๆ และมิตรสหายที่ดีเข้ามาในชีวิต กัลยาณมิตรที่พบระหว่างทางจะช่วยสนับสนุนให้กิจการของท่านก้าวหน้า เงินทองมีเกณฑ์ไหลมาเทมาจากหลายช่องทาง แต่ถึงกระนั้นควรรู้จักเก็บออมไว้บ้างจึงจะเกิดความมั่นคงในภายหน้า ความรักถือว่าอยู่ในเกณฑ์ดี คนโสดมีโอกาสพบคนถูกใจจากการเดินทางหรือการติดต่อสื่อสารระยะไกล",
+l3: "777",
+l2: "77"
+},
+
+{ 
+n: "ใบที่ ๘",
+t: "เปรียบดั่งฟ้าหลังฝนที่กลับมาสดใส เมื่อพายุผ่านพ้นย่อมเหลือเพียงความชุ่มฉ่ำให้พื้นดิน ดวงชะตาของท่านกำลังพ้นจากช่วงเคราะห์หนักที่เคยเผชิญ สิ่งที่เคยติดขัดหรือมีอุปสรรคกำลังจะคลี่คลาย ผู้ใหญ่หรือผู้มีอำนาจจะให้ความช่วยเหลือสนับสนุนจนสิ่งที่หวังไว้สำเร็จเป็นจริง การงานเริ่มเข้าที่เข้าทางมากขึ้น การเงินมีเกณฑ์ดีขึ้นตามลำดับ หากเคยมีหนี้สินก็จะมีหนทางจัดการได้ สุขภาพที่เคยอ่อนแรงหรือเจ็บป่วยจะค่อย ๆ ทุเลา และมีโอกาสได้พบหมอหรือยาดีมารักษาให้หายเป็นปกติ",
+l3: "128",
+l2: "28"
+},
+
+{ 
+n: "ใบที่ ๙",
+t: "เปรียบดั่งรั้วที่ตั้งไว้กั้นลมแรง แม้จะดูมั่นคงแต่หากเผลอประมาทก็อาจพังลงได้ ดวงชะตาของท่านในช่วงนี้ต้องระวังเรื่องคำพูดเป็นสำคัญ เพราะคำพูดเพียงคำเดียวอาจสร้างความเข้าใจผิดหรือก่อศัตรูขึ้นมาโดยไม่ตั้งใจ เรื่องเอกสารหรือสัญญาต่าง ๆ ควรตรวจสอบให้ถี่ถ้วนก่อนลงนาม การงานอาจมีปัญหายิบย่อยเข้ามาให้แก้ไข แต่หากใช้ความนิ่งและความอดทนเป็นหลัก ทุกอย่างจะผ่านพ้นไปได้ การเงินยังพอหมุนเวียนได้ไม่ติดขัดนัก แนะนำให้ทำบุญปล่อยนกปล่อยปลาหรือทำทานแก่สัตว์ จะช่วยเสริมลาภและลดเคราะห์ภัย",
+l3: "390",
+l2: "90"
+},
+
+{ 
+n: "ใบที่ ๑๐",
+t: "เปรียบดั่งการค้าสำเภาที่บรรทุกทองคำและสินค้าล้ำค่า ล่องเรือผ่านทะเลกว้างแล้วกลับมาพร้อมกำไร ดวงชะตาของท่านมีเกณฑ์ได้รับลาภผลจากคนต่างถิ่นต่างแดน หรือผู้ที่มีพื้นเพต่างจากตน การค้าขายหรือกิจการจะเริ่มขยับขยายดีขึ้นตามลำดับ หากมีโครงการใหม่สามารถเริ่มต้นได้แต่ควรทำด้วยความรอบคอบ การเงินมีรายรับเข้ามามากขึ้น สุขภาพให้ระวังเรื่องอาการปวดเมื่อยตามกล้ามเนื้อหรือความอ่อนล้าจากการทำงานหนัก หากหมั่นทำบุญตักบาตรในยามเช้า จะช่วยหนุนดวงชะตาให้มั่นคงยิ่งขึ้น",
+l3: "210",
+l2: "10"
+},
+
+{ 
+n: "ใบที่ ๑๑",
+t: "เปรียบดั่งดวงจันทร์กระจ่างกลางท้องฟ้ายามราตรี ส่องแสงนำทางให้ผู้คนมองเห็นทางเดิน ดวงชะตาของท่านกำลังได้รับการสนับสนุนจากผู้ใหญ่หรือผู้มีอำนาจในที่ทำงาน ความสามารถที่ท่านสั่งสมมานานจะเริ่มปรากฏชัดจนผู้อื่นยอมรับ งานที่เคยติดขัดหรือยากลำบากจะสำเร็จได้โดยง่าย การเงินมีโชคจากเลขใกล้ตัวหรือสิ่งของที่เกี่ยวข้องกับชีวิตประจำวัน ความรักอยู่ในเกณฑ์ดี คนมีคู่จะได้รับความอบอุ่นและกำลังใจจากคนรัก ส่วนคนโสดมีโอกาสพบคนที่เข้าใจกันได้ดี",
+l3: "511",
+l2: "11"
+},
+
+{ 
+n: "ใบที่ ๑๒",
+t: "เปรียบดั่งผู้เฝ้ารอฤดูใบไม้ผลิท่ามกลางลมหนาว แม้จะดูยาวนานแต่ความอบอุ่นย่อมมาถึงในที่สุด สิ่งที่ท่านกำลังรอคอยไม่ว่าจะเป็นงาน เงิน หรือข่าวดี จะมาถึงแน่นอนแต่ต้องใช้ความอดทนอีกเพียงระยะหนึ่ง อย่าเพิ่งท้อถอยหรือหันหลังกลับกลางทาง เพราะความสำเร็จอยู่ไม่ไกลเกินเอื้อม การเงินเริ่มมีสัญญาณที่ดีขึ้นทีละน้อย การงานจะค่อย ๆ คลี่คลาย หากตั้งใจทำด้วยความเพียรในที่สุดจะได้รับผลตอบแทนที่คุ้มค่า",
+l3: "612",
+l2: "12"
+},
+
+{ 
+n: "ใบที่ ๑๓",
+t: "เปรียบดั่งสวนดอกไม้ที่กำลังผลิบานหลังผ่านฤดูหนาว ความงดงามและโอกาสใหม่กำลังเกิดขึ้นในชีวิตของท่าน โชคลาภมีเกณฑ์ปรากฏจากงานเสริมหรือกิจกรรมที่ไม่เคยคาดคิดมาก่อน การเจรจาเรื่องการเงินหรือธุรกิจมีโอกาสสำเร็จสูง ผู้คนรอบข้างให้การสนับสนุนอย่างดี ความรักมีความสดใส คนโสดอาจพบคนถูกใจจากการทำงานหรือกิจกรรมร่วมกัน ระวังเพียงเรื่องสุขภาพเล็กน้อยเกี่ยวกับสายตาหรืออาการปวดศีรษะจากการพักผ่อนไม่เพียงพอ",
+l3: "913",
+l2: "13"
+},
+
+{ 
+n: "ใบที่ ๑๔",
+t: "เปรียบดั่งทองคำแท้ที่แม้ผ่านเปลวไฟก็ยิ่งเปล่งประกาย ผู้ที่คิดร้ายต่อท่านจะพ่ายแพ้ด้วยความดีและความซื่อสัตย์ของท่านเอง หากดำเนินชีวิตด้วยความสุจริตใจและตั้งมั่นในความถูกต้อง ผลบุญจะส่งให้ได้รับชื่อเสียงเกียรติยศ การงานมีเกณฑ์ก้าวหน้าและได้รับความเชื่อถือจากผู้คน การเงินหมุนเวียนคล่องมีเหลือใช้เหลือเก็บ ความรักมีความมั่นคงดี สุขภาพร่างกายแข็งแรงสมบูรณ์ ถือเป็นช่วงเวลาที่ดีในการเริ่มต้นสิ่งสำคัญ",
+l3: "714",
+l2: "14"
+},
+
+{ 
+n: "ใบที่ ๑๕",
+t: "เปรียบดั่งต้นไม้ที่ถูกลมแรงพัดโค่นลงมา แม้จะดูเหมือนอ่อนแอแต่รากยังหยั่งลึกอยู่ใต้ดิน ช่วงเวลานี้อาจมีผู้คนบางคนอิจฉาริษยาหรือคอยจับผิดการกระทำของท่าน ควรระวังคำพูดและการเปิดเผยความลับแก่ผู้อื่น อย่าไว้วางใจใครมากเกินไป อย่างไรก็ตามดวงชะตายังคงคุ้มครองให้ท่านผ่านพ้นอุปสรรคไปได้ หากทำสิ่งใดด้วยสติและไม่ตอบโต้ด้วยอารมณ์ เรื่องร้ายจะค่อย ๆ คลี่คลาย แนะนำให้หมั่นสวดมนต์หรือไหว้พระแก้วมรกต จะช่วยเสริมบุญบารมีและตัดวิบากกรรม",
+l3: "315",
+l2: "15"
+},
+{ 
+n: "ใบที่ ๑๖",
+t: "เปรียบดั่งฝนแรกหลังฤดูแล้งที่โปรยปรายลงมาชะโลมผืนดินอันแห้งผาก ความทุกข์ยากที่เคยเผชิญกำลังจะผ่านพ้นไป ดวงชะตาของท่านเริ่มมีความชุ่มชื่นสดใส โชคลาภมีเกณฑ์พุ่งเข้าหาโดยมิทันตั้งตัว การเงินเดินสะพัดคล่องมือกว่าที่ผ่านมา เหมาะแก่การลงทุนหรือเริ่มต้นกิจการใหม่ที่เคยคิดฝันไว้ หากลงมือทำด้วยความตั้งใจจะประสบผลสำเร็จดี ความรักมีเกณฑ์เข้าใจกันมากขึ้น คนมีคู่จะเกื้อกูลกัน ส่วนคนโสดมีโอกาสพบผู้ที่จริงใจเข้ามาในชีวิต",
+l3: "816",
+l2: "16"
+},
+
+{ 
+n: "ใบที่ ๑๗",
+t: "เปรียบดั่งเพชรที่ได้รับการเจียระไนจนเปล่งประกาย ความเพียรพยายามที่ท่านสั่งสมมานานกำลังส่งผลให้เห็นเด่นชัด ผู้ที่เคยดูแคลนหรือสบประมาทจะกลับมายอมรับในความสามารถของท่าน การงานมีเกณฑ์ก้าวหน้าอย่างยิ่งใหญ่ อาจได้รับตำแหน่งหรือหน้าที่สำคัญที่สร้างเกียรติยศให้ตนเอง การเงินมั่นคง มีโอกาสได้ซื้อทรัพย์สินหรือสิ่งของชิ้นใหญ่ไว้เป็นสมบัติในอนาคต ความรักราบรื่นและมีความภูมิใจในกันและกัน",
+l3: "517",
+l2: "17"
+},
+
+{ 
+n: "ใบที่ ๑๘",
+t: "เปรียบดั่งตุ่มน้ำที่มีรอยรั่ว แม้จะมีน้ำเติมอยู่เสมอแต่ก็อาจสูญหายไปโดยไม่รู้ตัว ดวงชะตาในระยะนี้ให้ระวังการใช้จ่ายตามอำเภอใจ เพราะอาจนำความเดือดร้อนมาให้ในภายหลัง ควรงดการกู้ยืมหรือการค้ำประกันให้ผู้อื่น เพราะมีเกณฑ์ต้องรับภาระแทน การเงินยังพอมีเข้ามาแต่ควรรู้จักเก็บรักษาไว้ จะมีเหตุจำเป็นต้องใช้เงินก้อนในเวลาอันใกล้ หากใช้ชีวิตอย่างมัธยัสถ์และไม่ประมาทก็จะผ่านช่วงนี้ไปได้โดยไม่ลำบาก",
+l3: "918",
+l2: "18"
+},
+
+{ 
+n: "ใบที่ ๑๙",
+t: "เปรียบดั่งการเปลี่ยนผ่านของฤดูกาล เมื่อความหนาวผ่านพ้นฤดูใบไม้ผลิก็ย่อมมาถึง ชะตาชีวิตของท่านมีเกณฑ์เปลี่ยนแปลงไปในทิศทางที่ดีขึ้นอย่างเห็นได้ชัด อาจได้รับตำแหน่งใหม่ ย้ายงาน หรือมีโอกาสไปอยู่ในสถานที่ที่เหมาะสมกว่าเดิม การเงินมีช่องทางใหม่ให้เก็บเกี่ยวผลประโยชน์ หากขยันและใช้โอกาสให้ถูกจังหวะจะเกิดความมั่งคั่งได้ ความรักคนโสดมีเกณฑ์พบรักจากการทำงานหรือการร่วมกิจกรรมเดียวกัน",
+l3: "319",
+l2: "19"
+},
+
+{ 
+n: "ใบที่ ๒๐",
+t: "เปรียบดั่งเสียงนกการเวกที่ร้องก้องนำโชคลาภมาสู่ผู้ฟัง ญาติมิตรหรือคนรู้จักที่อยู่แดนไกลจะนำข่าวดีมาบอก หรือหยิบยื่นโอกาสสำคัญให้แก่ท่าน การเงินที่เคยติดขัดจะเริ่มคล่องตัวขึ้นเหมือนได้น้ำมาชโลมใจ การงานเริ่มเห็นผลลัพธ์ที่ดีจากความพยายามที่ผ่านมา สุขภาพที่เคยเจ็บป่วยจะทุเลาลงตามลำดับ หากดูแลตนเองให้ดีจะกลับมาแข็งแรงในไม่ช้า",
+l3: "220",
+l2: "20"
+},
+
+{ 
+n: "ใบที่ ๒๑",
+t: "เปรียบดั่งร่มไม้ใหญ่ที่แผ่กิ่งก้านให้ความร่มเย็น ผู้ใหญ่หรือผู้มีอำนาจจะให้ความเมตตาเอ็นดูและช่วยเหลือท่านอย่างเต็มที่ หากมีปัญหาหรืออุปสรรคใดควรเข้าไปปรึกษาจะได้รับคำแนะนำที่ดี การงานมีโอกาสก้าวหน้าและโดดเด่นเป็นที่ยอมรับ การเงินมีเกณฑ์ได้โชคจากการเสี่ยงดวงเล็กน้อยหรือจากสิ่งที่ไม่คาดคิด ความรักมีความมั่นคงและเกื้อกูลกันอย่างดี",
+l3: "721",
+l2: "21"
+},
+
+{ 
+n: "ใบที่ ๒๒",
+t: "เปรียบดั่งหมอกควันที่กำลังจางหายเมื่อแสงอาทิตย์ส่องลงมา เรื่องที่เคยทุกข์ใจหรือกังวลจะค่อย ๆ คลี่คลายลงตามกาลเวลา เพียงท่านต้องใช้ความสงบและความอดทนเป็นเครื่องนำทาง อย่าใจร้อนเร่งรีบจนเสียการใหญ่ การงานจะค่อย ๆ ดีขึ้น การเงินมีเข้ามาตามวาสนาไม่ขาดสาย แม้ไม่มากมายแต่ก็เพียงพอต่อการดำรงชีวิตอย่างสงบสุข",
+l3: "422",
+l2: "22"
+},
+
+{ 
+n: "ใบที่ ๒๓",
+t: "เปรียบดั่งเรือสำเภาที่แล่นไปตามลมอย่างราบรื่น เป็นช่วงเวลาที่เหมาะแก่การเริ่มต้นกิจการหรือโครงการใหม่ที่เคยวางแผนไว้ จะมีผู้สนับสนุนหรือผู้ช่วยเหลือโดยที่ท่านอาจไม่คาดคิด การงานมีโอกาสสำเร็จสูง การเงินหมุนเวียนดีและมีกำไรเข้าบ้าน ความรักคนมีคู่จะมีความสุขสำราญใจ ส่วนคนโสดมีเกณฑ์พบคนถูกใจจากการทำงานร่วมกัน",
+l3: "623",
+l2: "23"
+},
+
+{ 
+n: "ใบที่ ๒๔",
+t: "เปรียบดั่งดวงประทีปที่ส่องสว่างนำทางในยามค่ำคืน มีเกณฑ์ได้พบผู้รู้หรือผู้มีปัญญาที่จะชี้แนะแนวทางชีวิตให้ก้าวหน้า หากรับฟังและนำคำแนะนำไปใช้จะเกิดความเจริญรุ่งเรือง การเงินมีเกณฑ์ได้ลาภก้อนใหญ่จากการเดินทางหรือการติดต่อกับผู้คนต่างถิ่น ชะตาชีวิตกำลังเปิดทางสู่ความสำเร็จในอนาคต",
+l3: "924",
+l2: "24"
+},
+
+{ 
+n: "ใบที่ ๒๕",
+t: "เปรียบดั่งผู้เดินข้ามพ้นขวากหนามและอุปสรรคทั้งหลาย เคราะห์กรรมที่เคยกดทับกำลังจะหมดสิ้น ดวงชะตาฟ้าเริ่มเปิดรับสิ่งดี ๆ เข้ามาในชีวิต การงานมีเกณฑ์ได้รับคำชื่นชมจากผู้คน ลาภลอยมีโอกาสปรากฏให้เห็นชัดเจน หากหมั่นทำบุญทำทานหรือช่วยเหลือผู้อื่น จะยิ่งเสริมบารมีให้ชีวิตรุ่งเรืองยิ่งขึ้น",
+l3: "525",
+l2: "25"
+},
+
+{ 
+n: "ใบที่ ๒๖",
+t: "เปรียบดั่งนักเสี่ยงโชคที่ดวงกำลังขึ้น มีเกณฑ์ได้รับโชคลาภจากตัวเลขหรือการลงทุนระยะสั้น แต่ต้องอยู่บนพื้นฐานของความไม่ประมาท อย่าหลงระเริงกับโชคจนเกินไป การตัดสินใจเรื่องสำคัญควรปรึกษาผู้รู้หรือผู้มีประสบการณ์ จะช่วยให้การงานและการเงินมั่นคงยิ่งขึ้น",
+l3: "726",
+l2: "26"
+},
+
+{ 
+n: "ใบที่ ๒๗",
+t: "เปรียบดั่งนกคู่ที่ช่วยกันสร้างรังอย่างอบอุ่น คนรักหรือคนในครอบครัวจะนำพาความสุขและโชคลาภมาให้ การงานมีความมั่นคงเป็นปึกแผ่น ผู้คนรอบข้างให้การสนับสนุนอย่างดี การเงินไหลมาเทมาไม่ขาดมือ สุขภาพทั้งกายและใจสดชื่นแจ่มใส ถือเป็นช่วงเวลาที่ชีวิตมีความสุขสมบูรณ์",
+l3: "927",
+l2: "27"
+},
+
+{ 
+n: "ใบที่ ๒๘",
+t: "เปรียบดั่งประตูสวรรค์ที่เปิดออกต้อนรับผู้มีบุญ ดวงชะตาของท่านกำลังสว่างไสว สิ่งที่เคยติดขัดหรืออับจนจะค่อย ๆ มลายหายไปอย่างน่าอัศจรรย์ ประตูแห่งลาภยศชื่อเสียงกำลังเปิดรออยู่ หากตั้งมั่นทำความดีและใช้โอกาสอย่างถูกต้อง ชีวิตจะก้าวสู่ความรุ่งเรืองมั่งคั่งในไม่ช้า",
+l3: "128",
+l2: "28"
+}
+];
+let currentSiamsee = null;
+
+function shakeSiamsee() {
+    const img = document.getElementById('siamsee-img');
+    const status = document.getElementById('siamsee-status');
+    const resultBox = document.getElementById('result-box');
+    const shakeBtn = document.getElementById('shake-btn');
+    const shareBtn = document.getElementById('share-btn');
+
+    shakeBtn.disabled = true;
+    shareBtn.style.display = 'none';
+    resultBox.style.display = 'none';
+    status.innerText = "กำลังเขย่ากระบอก...";
+
+    let shakes = 0;
+    const interval = setInterval(() => {
+        img.style.transform = `rotate(${shakes % 2 === 0 ? 20 : -20}deg) translateX(${shakes % 2 === 0 ? -3 : 3}px)`;
+        shakes++;
+        if (shakes > 20) {
+            clearInterval(interval);
+            img.style.transform = "rotate(0deg)";
+            showSiamseeResult();
+        }
+    }, 70);
+}
+
+function showSiamseeResult() {
+    currentSiamsee = siamseeData[Math.floor(Math.random() * siamseeData.length)];
+    
+    document.getElementById('siamsee-status').innerText = "คำทำนายมาแล้ว!";
+    document.getElementById('result-num').innerText = currentSiamsee.n;
+    document.getElementById('result-text').innerText = currentSiamsee.t;
+    document.getElementById('result-l3').innerText = currentSiamsee.l3;
+    document.getElementById('result-l2').innerText = currentSiamsee.l2;
+    
+    document.getElementById('result-box').style.display = 'block';
+    document.getElementById('shake-btn').disabled = false;
+    document.getElementById('share-btn').style.display = 'block';
+    
+    document.getElementById('uhoh')?.play().catch(()=>{});
+}
+
+function shareSiamsee() {
+    if (!currentSiamsee) return;
+    const msg = `🔮 เขย่าเซียมซีได้ [${currentSiamsee.n}] : ${currentSiamsee.t} (เลขมงคล: ${currentSiamsee.l3}, ${currentSiamsee.l2})`;
+    
+    // เรียกใช้ฟังก์ชันส่งแชทของคุณ
+    if (typeof socket !== 'undefined') {
+        socket.emit("chat", { room: currentRoom, user: myUIN, msg: msg });
+        alert("ส่งคำทำนายลงแชทแล้ว!");
+    }
+}
+
+function resetSiamsee() {
+    currentSiamsee = null;
+    document.getElementById('result-box').style.display = 'none';
+    document.getElementById('share-btn').style.display = 'none';
+    document.getElementById('siamsee-status').innerText = "ตั้งจิตอธิษฐานแล้วกดเขย่า";
+}
+
+// ควบคุมด้วยคีย์บอร์ด (Spacebar เพื่อเขย่า)
+document.addEventListener("keydown", e => {
+    const win = document.getElementById('siamsee-win');
+    if (win.style.display !== 'none' && e.code === "Space") {
+        shakeSiamsee();
+    }
+});// ตัวแปรควบคุมเกม
+
+
+
+// --- โหมด Minesweeper สำหรับมือถือ ---
+let mineMobileMode = 'dig'; // 'dig' หรือ 'flag'
+
+function setMineMode(mode) {
+    mineMobileMode = mode;
+    document.getElementById('mode-dig').style.background = (mode === 'dig') ? '#eee' : '';
+    document.getElementById('mode-flag').style.background = (mode === 'flag') ? '#eee' : '';
+    document.getElementById('mode-dig').style.border = (mode === 'dig') ? '2px inset #fff' : '';
+    document.getElementById('mode-flag').style.border = (mode === 'flag') ? '2px inset #fff' : '';
+}
+
+// เช็คอุปกรณ์เพื่อเปิดปุ่มโหมดอัตโนมัติ
+if ('ontouchstart' in window) {
+    const mineMobileDiv = document.getElementById('mine-mobile-mode');
+    if(mineMobileDiv) mineMobileDiv.style.display = 'block';
+}
+
+
+
+// --- ระบบคะแนนเกมงู ---
+let snakeHighScore = localStorage.getItem('snake_hi_score') || 0;
+
+// ตรวจสอบว่ามี Element HI-SCORE หรือยัง ถ้ามีให้แสดงผล
+if(document.getElementById('snake-hi-score')) {
+    document.getElementById('snake-hi-score').innerText = snakeHighScore;
+}
+
+// ฟังก์ชันอัปเดตคะแนน (เรียกใช้จากภายใน logic เกมงูของคุณ)
+function updateSnakeScore(currentScore) {
+    const scoreEl = document.getElementById('snake-score');
+    const hiScoreEl = document.getElementById('snake-hi-score');
+    const shareBtn = document.getElementById('snake-share-btn');
+
+    if(scoreEl) scoreEl.innerText = currentScore;
+    
+    if (currentScore > snakeHighScore) {
+        snakeHighScore = currentScore;
+        localStorage.setItem('snake_hi_score', snakeHighScore);
+        if(hiScoreEl) hiScoreEl.innerText = snakeHighScore;
+    }
+
+    // ถ้าคะแนนมากกว่า 0 ให้ปุ่มแชร์เตรียมรอไว้เลย
+    if (currentScore > 0 && shareBtn) {
+        shareBtn.style.display = 'block';
+    }
+}
+
+// ✅ ฟังก์ชันส่งคะแนนเข้าแชท (แก้ไขให้ตรงกับ Event "chat" ของคุณ)
+function shareSnakeScore() {
+    const score = document.getElementById('snake-score').innerText;
+    const shareBtn = document.getElementById('snake-share-btn');
+    
+    // สร้างข้อความขิงเพื่อน
+    const msg = `🎮 [SNAKE] ฉันทำคะแนนได้ ${score} แต้ม! (สถิติสูงสุด: ${snakeHighScore})`;
+    
+    // ใช้ Event "chat" ให้ตรงกับฟังก์ชัน sendMsg หลักของคุณ
+    if (typeof socket !== 'undefined') {
+        socket.emit("chat", { 
+            room: currentRoom, 
+            user: myUIN, 
+            msg: msg 
+        });
+        
+        // Effect ปุ่มกดแล้วเปลี่ยนสถานะ
+        shareBtn.innerText = 'Shared! ✅';
+        shareBtn.style.background = '#008000';
+        shareBtn.style.color = '#fff';
+        shareBtn.disabled = true;
+
+        setTimeout(() => {
+            shareBtn.innerText = 'Share to Chat 📢';
+            shareBtn.style.background = '';
+            shareBtn.style.color = '';
+            shareBtn.disabled = false;
+        }, 3000);
+    }
+}
+// ฟังก์ชันคุมทิศทางผ่านปุ่มบนหน้าจอ
+function handleMove(dir) {
+    if (dir === "up" && dy === 0) { dx = 0; dy = -grid; }
+    if (dir === "down" && dy === 0) { dx = 0; dy = grid; }
+    if (dir === "left" && dx === 0) { dx = -grid; dy = 0; }
+    if (dir === "right" && dx === 0) { dx = grid; dy = 0; }
+}
+
+</script>
+
+</body>
+</html>

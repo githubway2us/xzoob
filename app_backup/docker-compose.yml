@@ -1,0 +1,26 @@
+version: "3.9"
+
+services:
+
+  xzoob:
+    build: .
+    container_name: xzoob
+    restart: unless-stopped
+    ports:
+      - "7172:7172"
+    networks:
+      - xzoob-net
+
+  cloudflared:
+    image: cloudflare/cloudflared:latest
+    container_name: xzoob-tunnel
+    restart: unless-stopped
+    command: tunnel --config /etc/cloudflared/config.yml run
+    volumes:
+      - ./cloudflared:/etc/cloudflared
+    networks:
+      - xzoob-net
+
+networks:
+  xzoob-net:
+    driver: bridge

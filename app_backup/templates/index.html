@@ -1,0 +1,340 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+    <meta charset="UTF-8">
+    <title>ICQ Global Directory - PUCHAIN OS 2026</title>
+    <script src="https://cdn.socket.io/4.5.4/socket.io.min.js"></script>
+    <style>
+        :root {
+            --win-gray: #d4d0c8;
+            --win-dark: #808080;
+            --win-blue: #000080;
+            --win-border-light: #ffffff;
+            --win-border-dark: #404040;
+        }
+
+        body { 
+            background-image: url('https://images.unsplash.com/photo-1550745165-9bc0b252726f?q=80&w=2000'); 
+            background-size: cover; 
+            background-position: center;
+            background-repeat: no-repeat;
+            font-family: 'Tahoma', sans-serif; 
+            font-size: 11px; 
+            margin: 0; 
+            height: 100vh; 
+            overflow: hidden;
+        }
+
+/* 1. ปรับที่ตัว Window หลัก */
+.window {
+    position: absolute;
+    background: var(--win-gray);
+    border: 2px solid;
+    border-color: var(--win-border-light) var(--win-border-dark) var(--win-border-dark) var(--win-border-light);
+    box-shadow: 2px 2px 10px rgba(0,0,0,0.5);
+    width: 500px;
+    /* ลบ top/left/transform ออกถ้าจะให้ลากได้อิสระตั้งแต่เริ่ม 
+       หรือคงไว้เพื่อจัดกึ่งกลางตอนโหลดครั้งแรก */
+    display: flex;
+    flex-direction: column; /* ให้เนื้อหาเรียงเป็นแนวตั้ง */
+    max-height: 90vh; /* ป้องกันหน้าต่างยาวเกินจอ */
+}
+
+/* 2. ส่วนเนื้อหาที่อยู่ระหว่าง Title bar และ Status bar */
+.content-padding { 
+    padding: 12px;
+    overflow: hidden; /* ป้องกันเนื้อหาในส่วน padding ทะลุ */
+    display: flex;
+    flex-direction: column;
+}
+
+/* 3. จุดสำคัญ: ช่องรายชื่อห้อง/ข้อความแชท */
+.room-list-container {
+    background: white;
+    border: 2px inset var(--win-gray);
+    /* เปลี่ยนจาก height คงที่ เป็น flex-grow เพื่อให้ยืดหดตามหน้าต่างได้ */
+    height: 300px; 
+    overflow-y: auto; /* ใช้ auto ดีกว่า scroll เพราะ scroll จะโชว์แถบตลอดเวลา */
+    overflow-x: hidden; /* ป้องกันการทะลุด้านข้าง */
+    padding: 2px;
+    margin-top: 5px;
+}
+        .title-bar {
+            background: linear-gradient(90deg, var(--win-blue), #1084d0);
+            color: white;
+            padding: 3px 5px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-weight: bold;
+            cursor: move;
+        }
+
+        .title-bar-text { display: flex; align-items: center; gap: 8px; }
+
+        /* ปุ่ม X ใน Title Bar */
+        .title-bar-controls button {
+            width: 16px; height: 14px; font-size: 9px; 
+            background: var(--win-gray); 
+            border: 2px solid;
+            border-color: #fff var(--win-dark) var(--win-dark) #fff;
+            cursor: pointer;
+            transition: all 0.08s ease;
+        }
+        .title-bar-controls button:active {
+            border-color: var(--win-dark) #fff #fff var(--win-dark) !important;
+            transform: translate(1px, 1px);
+        }
+
+        .content-padding { padding: 12px; }
+
+        /* Create Room Section */
+        .create-node {
+            border: 2px inset var(--win-gray);
+            background: #f0f0f0;
+            padding: 15px;
+            margin-bottom: 15px;
+        }
+
+        /* Room List */
+        .room-list-container {
+            background: white;
+            border: 2px inset var(--win-gray);
+            height: 300px;
+            overflow-y: scroll;
+            padding: 2px;
+        }
+
+        .room-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 10px;
+            border-bottom: 1px solid #d4d0c8;
+            transition: background 0.2s;
+        }
+        .room-item:hover { background: #ffffcc; }
+
+        .room-info { display: flex; align-items: center; gap: 12px; }
+        .room-details b { font-size: 13px; color: #000; }
+        .room-details small { color: #555; display: block; margin-top: 2px; }
+
+        /* ==================== WIN95 BUTTON - สมจริงสูงสุด ==================== */
+        .win-btn {
+            background: var(--win-gray);
+            border: 2px solid;
+            border-color: #fff var(--win-dark) var(--win-dark) #fff;
+            padding: 5px 14px;
+            font-size: 11px;
+            font-weight: bold;
+            cursor: pointer;
+            transition: all 0.08s linear;
+            user-select: none;
+            min-width: 90px;
+            text-align: center;
+        }
+
+        .win-btn:active {
+            border-color: var(--win-dark) #fff #fff var(--win-dark) !important;
+            transform: translate(1px, 1px);
+            padding: 6px 13px 4px 15px;   /* ขยับ padding ให้รู้สึกกดลง */
+            background: #d0d0d0;
+        }
+
+        /* ทำให้ JOIN NODE และ EXECUTE ใช้คลาสเดียวกัน */
+        .enter-link button { 
+            /* inherit จาก .win-btn */
+        }
+
+        .enter-link { text-decoration: none; }
+
+        .status-bar {
+            margin-top: 8px;
+            border: 2px inset var(--win-gray);
+            padding: 3px 8px;
+            font-size: 10px;
+            background: var(--win-gray);
+            display: flex;
+            justify-content: space-between;
+        }
+
+        .count-badge {
+            color: #008000;
+            font-weight: bold;
+        }
+    </style>
+</head>
+<body>
+
+    <div class="window" id="main-directory">
+        <div class="title-bar">
+            <div class="title-bar-text">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/b/be/ICQ_flower.svg" width="16">
+                PUCHAIN GLOBAL DIRECTORY - NODE FINDER
+            </div>
+            <div class="title-bar-controls">
+                <button onclick="window.location.reload()">X</button>
+            </div>
+        </div>
+
+        <div class="content-padding">
+            <div class="create-node">
+                <div style="font-weight:bold; margin-bottom: 8px; color: var(--win-blue);">[ + CREATE NEW COMMUNICATION NODE ]</div>
+                <div style="display:flex; gap:8px;">
+                    <input id="roomname" placeholder="Enter Room Name..." style="flex:2;">
+                    <select id="category" style="flex:1;">
+                        <option value="Study">Study</option>
+                        <option value="Coding">Coding</option>
+                        <option value="Trading">Trading</option>
+                        <option value="Chill">Chill</option>
+                    </select>
+                    <button class="win-btn" onclick="create()">EXECUTE</button>
+                </div>
+            </div>
+
+            <div style="font-weight: bold; margin-bottom: 8px;">AVAILABLE_CHANNELS:</div>
+            
+            <div class="room-list-container" id="rooms">
+                {% for room in rooms %}
+                <div class="room-item" id="room-{{ room.id }}">
+                    <div class="room-info">
+                        <img id="icon-{{ room.id }}" src="https://win98icons.alexmeub.com/icons/png/world-3.png" width="32" height="32">
+                        <div class="room-details">
+                            <b>{{ room.name }}</b>
+                            <small>CATEGORY: <span style="color:var(--win-blue)">{{ room.category }}</span> | ONLINE: <span class="count-badge" id="count-{{ room.id }}">0</span> IDs</small>
+                        </div>
+                    </div>
+                    <a href="/room/{{ room.id }}" class="enter-link">
+                        <button class="win-btn">JOIN NODE</button>
+                    </a>
+                </div>
+                {% endfor %}
+            </div>
+
+            <div class="status-bar">
+                <span>SYSTEM: READY</span>
+                <span id="total-rooms">NODES ACTIVE: {{ rooms|length }}</span>
+                <span>SYNC: 100%</span>
+            </div>
+        </div>
+    </div>
+
+<script>
+    var socket = io();
+
+    // ==================== ขอข้อมูลเริ่มต้นทันทีที่เปิดหน้า ====================
+    socket.on("connect", function() {
+        socket.emit("get_initial_counts");   // ขอจำนวนคนทั้งหมดจาก Server
+    });
+
+    // รับข้อมูลห้องใหม่
+    socket.on("new_room", function(room) {
+        addRoomToUI(room);
+        updateTotalCount(1);
+    });
+
+    socket.on("room_created", function(data) {
+        console.log("Room initialized:", data.name);
+        alert("Node '" + data.name + "' has been created successfully!");
+    });
+
+    // ==================== อัปเดตจำนวนคนออนไลน์ (สำคัญ!) ====================
+    socket.on("update_people", function(data) {
+        // อัปเดตตัวเลขในหน้า Directory
+        if (data.room) {
+            let countEl = document.getElementById("count-" + data.room);
+            if (countEl) {
+                countEl.innerText = data.people || 0;
+            }
+        }
+
+        // อัปเดตจำนวนห้องทั้งหมด (ถ้ามีการส่งมา)
+        if (data.total_rooms !== undefined) {
+            document.getElementById("total-rooms").innerText = "NODES ACTIVE: " + data.total_rooms;
+        }
+    });
+
+    // รับข้อมูลเริ่มต้น (initial counts) จาก Server
+    socket.on("initial_counts", function(counts) {
+        Object.keys(counts).forEach(roomId => {
+            let countEl = document.getElementById("count-" + roomId);
+            if (countEl) {
+                countEl.innerText = counts[roomId];
+            }
+        });
+    });
+
+    function create() {
+        let nameInput = document.getElementById("roomname");
+        let catInput = document.getElementById("category");
+        let name = nameInput.value.trim();
+        let cat = catInput.value;
+        
+        if(name === "") {
+            alert("Please enter a node name!");
+            return;
+        }
+        
+        socket.emit("create_room", { name: name, category: cat });
+        nameInput.value = "";
+    }
+
+    function addRoomToUI(room) {
+        if (document.getElementById("room-" + room.id)) return;
+        
+        let iconUrl = "https://win98icons.alexmeub.com/icons/png/world-3.png";
+        if(room.category === "Coding") iconUrl = "https://win98icons.alexmeub.com/icons/png/computer_gear-0.png";
+        if(room.category === "Trading") iconUrl = "https://win98icons.alexmeub.com/icons/png/business_stats-0.png";
+        if(room.category === "Study") iconUrl = "https://win98icons.alexmeub.com/icons/png/book_closed-0.png";
+        if(room.category === "Chill") iconUrl = "https://win98icons.alexmeub.com/icons/png/cd_audio_cd_a-3.png";
+
+        let container = document.getElementById("rooms");
+        let div = document.createElement("div");
+        div.className = "room-item";
+        div.id = "room-" + room.id;
+        div.style.backgroundColor = "#ffffcc";
+
+        div.innerHTML = `
+            <div class="room-info">
+                <img src="${iconUrl}" width="32" height="32">
+                <div class="room-details">
+                    <b>${room.name}</b>
+                    <small>CATEGORY: <span style="color:var(--win-blue)">${room.category}</span> | 
+                           ONLINE: <span class="count-badge" id="count-${room.id}">0</span> IDs</small>
+                </div>
+            </div>
+            <a href="/room/${room.id}" class="enter-link">
+                <button class="win-btn">JOIN NODE</button>
+            </a>
+        `;
+        
+        container.prepend(div);
+        setTimeout(() => { div.style.backgroundColor = ""; }, 3000);
+    }
+
+    function updateTotalCount(n) {
+        let el = document.getElementById("total-rooms");
+        let current = parseInt(el.innerText.replace(/\D/g, "")) || 0;
+        el.innerText = "NODES ACTIVE: " + (current + n);
+    }
+
+    // Draggable
+    function makeDraggable(el) {
+        let p1=0, p2=0, p3=0, p4=0;
+        const tb = el.querySelector(".title-bar");
+        tb.onmousedown = (e) => {
+            p3 = e.clientX; p4 = e.clientY;
+            document.onmousemove = (e) => {
+                p1 = p3 - e.clientX; p2 = p4 - e.clientY;
+                p3 = e.clientX; p4 = e.clientY;
+                el.style.top = (el.offsetTop - p2) + "px";
+                el.style.left = (el.offsetLeft - p1) + "px";
+                el.style.transform = "none";
+            };
+            document.onmouseup = () => { document.onmousemove = null; };
+        };
+    }
+    makeDraggable(document.getElementById("main-directory"));
+</script>
+</body>
+</html>
